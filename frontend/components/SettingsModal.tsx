@@ -265,6 +265,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB: GIAO DIỆN & THEME */}
             {activeTab === 'theme' && (
               <div className="space-y-4 animate-in fade-in duration-150">
+                {/* Seasonal Christmas Mode Toggle Banner */}
+                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFF1F2] via-[#FFFDF7] to-[#DCFCE7] border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] flex items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-black text-[#0F172A] flex items-center gap-1.5">
+                      <span>🎄</span>
+                      <span>Không Khí Mùa Giáng Sinh (Noel Mode)</span>
+                    </p>
+                    <p className="text-[11px] font-semibold text-slate-600">
+                      Tuyết rơi dịu mắt, đèn dây trang trí, mũ Noel trên logo & đếm ngược Giáng Sinh
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = settings.christmasMode === false;
+                      onUpdateSettings({ ...settings, christmasMode: next });
+                      soundEngine.playPentatonicChime(next ? 5 : 2);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-xs font-black cursor-pointer shrink-0 transition-colors ${
+                      settings.christmasMode !== false
+                        ? 'bg-[#15803D] text-white'
+                        : 'bg-white text-slate-700'
+                    }`}
+                  >
+                    {settings.christmasMode !== false ? 'Đang Bật ❄️' : 'Đang Tắt'}
+                  </button>
+                </div>
+
                 <div>
                   <h4 className="text-xs font-black text-[#0F172A]">Bảng Màu & Giao Diện Hệ Thống (Theme)</h4>
                   <p className="text-[11px] font-semibold text-slate-600">
@@ -327,7 +355,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             className="w-12 h-5 rounded-md flex items-center justify-center font-black border border-[#0F172A]"
                             style={{
                               backgroundColor: swatches[0],
-                              color: swatches[0] === '#0E131F' || swatches[0] === '#1E1B4B' ? '#F8FAFC' : '#0F172A',
+                              color:
+                                swatches[0] === '#0E131F' || swatches[0] === '#1E1B4B' || swatches[0] === '#14532D'
+                                  ? '#F8FAFC'
+                                  : '#0F172A',
                             }}
                           >
                             Sidebar

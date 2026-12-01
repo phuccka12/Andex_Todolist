@@ -168,6 +168,66 @@ class SoundEngine {
     const res = this.setAmbient(this.activeAmbient === 'rain' ? 'off' : 'rain');
     return res === 'rain';
   }
+
+  public playJingleBells() {
+    if (this.isMuted) return;
+    this.initCtx();
+    if (!this.ctx) return;
+    try {
+      const ctx = this.ctx;
+      const start = ctx.currentTime + 0.02;
+      // "Jingle bells, jingle bells, jingle all the way" (Key of C: E5=659.25, G5=783.99, C5=523.25, D5=587.33)
+      const notes: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 659.25, offset: 0.0, dur: 0.18 },
+        { freq: 659.25, offset: 0.2, dur: 0.18 },
+        { freq: 659.25, offset: 0.4, dur: 0.34 },
+        { freq: 659.25, offset: 0.8, dur: 0.18 },
+        { freq: 659.25, offset: 1.0, dur: 0.18 },
+        { freq: 659.25, offset: 1.2, dur: 0.34 },
+        { freq: 659.25, offset: 1.6, dur: 0.18 },
+        { freq: 783.99, offset: 1.8, dur: 0.18 },
+        { freq: 523.25, offset: 2.0, dur: 0.26 },
+        { freq: 587.33, offset: 2.28, dur: 0.14 },
+        { freq: 659.25, offset: 2.45, dur: 0.55 },
+      ];
+
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, start + n.offset);
+        gain.gain.setValueAtTime(0.001, start + n.offset);
+        gain.gain.linearRampToValueAtTime(0.16, start + n.offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + n.offset + n.dur + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start + n.offset);
+        osc.stop(start + n.offset + n.dur + 0.25);
+      }
+    } catch {}
+  }
+
+  public playSleighSparkle() {
+    if (this.isMuted) return;
+    this.initCtx();
+    if (!this.ctx) return;
+    try {
+      const ctx = this.ctx;
+      const start = ctx.currentTime + 0.01;
+      [1046.5, 1318.5, 1567.98, 2093.0].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start + idx * 0.08);
+        gain.gain.setValueAtTime(0.12, start + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + idx * 0.08 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start + idx * 0.08);
+        osc.stop(start + idx * 0.08 + 0.48);
+      });
+    } catch {}
+  }
 }
 
 export const soundEngine = new SoundEngine();

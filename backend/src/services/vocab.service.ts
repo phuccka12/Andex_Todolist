@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { EdgeTTS } from '@andresaya/edge-tts';
 import { VocabModel } from '../models/Vocab.model';
+import { UserVocabProgressModel } from '../models/UserVocabProgress.model';
 
 export interface ExtractedVocabItem {
   word: string;
@@ -1044,24 +1045,97 @@ Return ONLY a valid JSON array of objects with exact keys:
     return this.parseJsonArrayFromGemini(rawText, topic);
   }
 
-  public async getAllVocab(userId?: string) {
-    const query = userId
-      ? { userId }
-      : { $or: [{ userId: null }, { userId: { $exists: false } }] };
+  private computeNextSrsState(currentLevel: number, rating: ReviewRating) {
+    const now = new Date();
+    let nextLevel = currentLevel || 0;
+    let nextReviewAt = new Date(now);
+    let isCorrectIncrement = 0;
 
-    const items = await VocabModel.find(query).sort({ nextReviewAt: 1, createdAt: -1 }).lean();
-    return items.map((item: any) => ({
-      ...item,
-      id: item._id.toString(),
-      userId: item.userId ? item.userId.toString() : undefined,
-    }));
+    if (rating === 'again') {
+      nextLevel = 0;
+      nextReviewAt = new Date(now.getTime() + 5 * 60 * 1000);
+    } else if (rating === 'hard') {
+      nextLevel = Math.max(1, nextLevel);
+      nextReviewAt.setDate(nextReviewAt.getDate() + 1);
+    } else if (rating === 'good') {
+      nextLevel = Math.min(5, nextLevel + 1);
+      const days = SRS_INTERVAL_DAYS[Math.max(0, nextLevel - 1)] || 1;
+      nextReviewAt.setDate(nextReviewAt.getDate() + days);
+      isCorrectIncrement = 1;
+    } else if (rating === 'easy') {
+      nextLevel = Math.min(5, nextLevel + 2);
+      const days = SRS_INTERVAL_DAYS[Math.max(0, nextLevel - 1)] || 3;
+      nextReviewAt.setDate(nextReviewAt.getDate() + days);
+      isCorrectIncrement = 1;
+    }
+
+    return { nextLevel, nextReviewAt, lastReviewedAt: now, isCorrectIncrement };
+  }
+
+  private mergeSharedProgress(doc: any, prog?: any) {
+    const base = {
+      ...doc,
+      id: doc._id ? doc._id.toString() : doc.id,
+      userId: doc.userId ? doc.userId.toString() : undefined,
+      isShared: Boolean(doc.isShared),
+    };
+    if (!prog) return base;
+    return {
+      ...base,
+      isSaved: Boolean(prog.isSaved),
+      srsLevel: typeof prog.srsLevel === 'number' ? prog.srsLevel : base.srsLevel,
+      nextReviewAt: prog.nextReviewAt || base.nextReviewAt,
+      lastReviewedAt: prog.lastReviewedAt || base.lastReviewedAt,
+      reviewCount: typeof prog.reviewCount === 'number' ? prog.reviewCount : base.reviewCount,
+      correctCount: typeof prog.correctCount === 'number' ? prog.correctCount : base.correctCount,
+    };
+  }
+
+  public async getAllVocab(userId?: string) {
+    const personalFilter = userId
+      ? { userId, isShared: { $ne: true } }
+      : { $or: [{ userId: null }, { userId: { $exists: false } }], isShared: { $ne: true } };
+
+    const [personalDocs, sharedDocs, progressDocs] = await Promise.all([
+      VocabModel.find(personalFilter).sort({ nextReviewAt: 1, createdAt: -1 }).lean(),
+      VocabModel.find({ isShared: true }).sort({ createdAt: -1 }).lean(),
+      userId ? UserVocabProgressModel.find({ userId }).lean() : Promise.resolve([]),
+    ]);
+
+    const progressMap = new Map<string, any>();
+    for (const p of progressDocs as any[]) {
+      progressMap.set(String(p.vocabId), p);
+    }
+
+    const seenWords = new Set<string>();
+    const merged: any[] = [];
+
+    for (const item of personalDocs as any[]) {
+      seenWords.add(String(item.word || '').trim().toLowerCase());
+      merged.push(this.mergeSharedProgress(item));
+    }
+
+    for (const item of sharedDocs as any[]) {
+      const key = String(item.word || '').trim().toLowerCase();
+      if (seenWords.has(key)) continue;
+      seenWords.add(key);
+      merged.push(this.mergeSharedProgress(item, progressMap.get(String(item._id))));
+    }
+
+    merged.sort((a, b) => {
+      const ta = a.nextReviewAt ? new Date(a.nextReviewAt).getTime() : 0;
+      const tb = b.nextReviewAt ? new Date(b.nextReviewAt).getTime() : 0;
+      return ta - tb;
+    });
+
+    return merged;
   }
 
   public async createSingleVocab(payload: Partial<ExtractedVocabItem> & { isSaved?: boolean }, userId?: string) {
     const cleanWord = payload.word?.trim() || '';
     const scopeQuery = userId
-      ? { userId }
-      : { $or: [{ userId: null }, { userId: { $exists: false } }] };
+      ? { userId, isShared: { $ne: true } }
+      : { $or: [{ userId: null }, { userId: { $exists: false } }], isShared: { $ne: true } };
 
     const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existing = await VocabModel.findOne({
@@ -1075,6 +1149,7 @@ Return ONLY a valid JSON array of objects with exact keys:
 
     const created = await VocabModel.create({
       userId: userId || undefined,
+      isShared: false,
       word: cleanWord,
       phonetic: payload.phonetic?.trim() || '',
       partOfSpeech: payload.partOfSpeech?.trim() || '',
@@ -1096,13 +1171,25 @@ Return ONLY a valid JSON array of objects with exact keys:
     return {
       ...json,
       id: json.id || created._id.toString(),
+      isShared: false,
     };
   }
 
-  public async bulkInsertVocab(items: Partial<ExtractedVocabItem>[], userId?: string) {
-    const scopeQuery = userId
-      ? { userId }
-      : { $or: [{ userId: null }, { userId: { $exists: false } }] };
+  public async bulkInsertVocab(
+    items: Partial<ExtractedVocabItem>[],
+    userId?: string,
+    options?: {
+      isShared?: boolean;
+      level?: 'all' | 'foundation' | 'band_5_6' | 'band_65_plus';
+      uploadedBy?: string;
+    }
+  ) {
+    const isSharedMode = Boolean(options?.isShared);
+    const scopeQuery = isSharedMode
+      ? { isShared: true }
+      : userId
+      ? { userId, isShared: { $ne: true } }
+      : { $or: [{ userId: null }, { userId: { $exists: false } }], isShared: { $ne: true } };
 
     const existingDocs = await VocabModel.find(scopeQuery).select('word').lean();
     const existingSet = new Set(existingDocs.map((d: any) => String(d.word).trim().toLowerCase()));
@@ -1126,7 +1213,10 @@ Return ONLY a valid JSON array of objects with exact keys:
 
       existingSet.add(key);
       toInsert.push({
-        userId: userId || undefined,
+        userId: isSharedMode ? undefined : userId || undefined,
+        isShared: isSharedMode,
+        uploadedBy: options?.uploadedBy || undefined,
+        level: options?.level || 'all',
         word: cleanWord,
         phonetic: item.phonetic?.trim() || '',
         partOfSpeech: item.partOfSpeech?.trim() || '',
@@ -1152,70 +1242,88 @@ Return ONLY a valid JSON array of objects with exact keys:
       skippedCount,
       words: insertedDocs.map((doc: any) => {
         const json = doc.toJSON();
-        return { ...json, id: json.id || doc._id.toString() };
+        return { ...json, id: json.id || doc._id.toString(), isShared: isSharedMode };
       }),
     };
   }
 
   public async reviewVocab(id: string, rating: ReviewRating, userId?: string) {
     if (!mongoose.Types.ObjectId.isValid(id)) return null;
-    const query: any = { _id: id };
-    if (userId) {
-      query.$or = [{ userId }, { userId: null }, { userId: { $exists: false } }];
-    }
-
-    const vocab = await VocabModel.findOne(query);
+    const vocab = await VocabModel.findById(id);
     if (!vocab) return null;
 
+    if (vocab.isShared) {
+      if (!userId) {
+        const next = this.computeNextSrsState(vocab.srsLevel || 0, rating);
+        return this.mergeSharedProgress(vocab.toJSON(), {
+          isSaved: Boolean(vocab.isSaved),
+          srsLevel: next.nextLevel,
+          nextReviewAt: next.nextReviewAt,
+          lastReviewedAt: next.lastReviewedAt,
+          reviewCount: (vocab.reviewCount || 0) + 1,
+          correctCount: (vocab.correctCount || 0) + next.isCorrectIncrement,
+        });
+      }
+
+      const existingProg = await UserVocabProgressModel.findOne({ userId, vocabId: vocab._id }).lean();
+      const next = this.computeNextSrsState(existingProg?.srsLevel ?? 0, rating);
+      const updatedProg = await UserVocabProgressModel.findOneAndUpdate(
+        { userId, vocabId: vocab._id },
+        {
+          $set: {
+            srsLevel: next.nextLevel,
+            nextReviewAt: next.nextReviewAt,
+            lastReviewedAt: next.lastReviewedAt,
+          },
+          $inc: {
+            reviewCount: 1,
+            correctCount: next.isCorrectIncrement,
+          },
+        },
+        { upsert: true, new: true }
+      ).lean();
+
+      return this.mergeSharedProgress(vocab.toJSON(), updatedProg);
+    }
+
+    if (userId && vocab.userId && vocab.userId.toString() !== userId) {
+      return null;
+    }
     if (userId && !vocab.userId) {
       vocab.userId = userId as any;
     }
 
-    const now = new Date();
-    let nextLevel = vocab.srsLevel || 0;
-    let nextReviewAt = new Date(now);
-
-    if (rating === 'again') {
-      nextLevel = 0;
-      nextReviewAt = new Date(now.getTime() + 5 * 60 * 1000); // 5 minutes later
-    } else if (rating === 'hard') {
-      nextLevel = Math.max(1, nextLevel);
-      nextReviewAt.setDate(nextReviewAt.getDate() + 1);
-    } else if (rating === 'good') {
-      nextLevel = Math.min(5, nextLevel + 1);
-      const days = SRS_INTERVAL_DAYS[Math.max(0, nextLevel - 1)] || 1;
-      nextReviewAt.setDate(nextReviewAt.getDate() + days);
-      vocab.correctCount = (vocab.correctCount || 0) + 1;
-    } else if (rating === 'easy') {
-      nextLevel = Math.min(5, nextLevel + 2);
-      const days = SRS_INTERVAL_DAYS[Math.max(0, nextLevel - 1)] || 3;
-      nextReviewAt.setDate(nextReviewAt.getDate() + days);
-      vocab.correctCount = (vocab.correctCount || 0) + 1;
-    }
-
-    vocab.srsLevel = nextLevel;
-    vocab.nextReviewAt = nextReviewAt;
-    vocab.lastReviewedAt = now;
+    const next = this.computeNextSrsState(vocab.srsLevel || 0, rating);
+    vocab.srsLevel = next.nextLevel;
+    vocab.nextReviewAt = next.nextReviewAt;
+    vocab.lastReviewedAt = next.lastReviewedAt;
     vocab.reviewCount = (vocab.reviewCount || 0) + 1;
+    vocab.correctCount = (vocab.correctCount || 0) + next.isCorrectIncrement;
 
     const saved = await vocab.save();
-    const json = saved.toJSON() as any;
-    return {
-      ...json,
-      id: json.id || saved._id.toString(),
-    };
+    return this.mergeSharedProgress(saved.toJSON());
   }
 
   public async updateVocab(id: string, updates: Partial<ExtractedVocabItem>, userId?: string) {
     if (!mongoose.Types.ObjectId.isValid(id)) return null;
-    const query: any = { _id: id };
-    if (userId) {
-      query.$or = [{ userId }, { userId: null }, { userId: { $exists: false } }];
-    }
-
-    const vocab = await VocabModel.findOne(query);
+    const vocab = await VocabModel.findById(id);
     if (!vocab) return null;
 
+    if (vocab.isShared) {
+      if (!userId || (updates as any).isSaved === undefined) {
+        return this.mergeSharedProgress(vocab.toJSON());
+      }
+      const prog = await UserVocabProgressModel.findOneAndUpdate(
+        { userId, vocabId: vocab._id },
+        { $set: { isSaved: Boolean((updates as any).isSaved) } },
+        { upsert: true, new: true }
+      ).lean();
+      return this.mergeSharedProgress(vocab.toJSON(), prog);
+    }
+
+    if (userId && vocab.userId && vocab.userId.toString() !== userId) {
+      return null;
+    }
     if (userId && !vocab.userId) {
       vocab.userId = userId as any;
     }
@@ -1230,18 +1338,16 @@ Return ONLY a valid JSON array of objects with exact keys:
     if ((updates as any).isSaved !== undefined) vocab.isSaved = Boolean((updates as any).isSaved);
 
     const saved = await vocab.save();
-    const json = saved.toJSON() as any;
-    return {
-      ...json,
-      id: json.id || saved._id.toString(),
-    };
+    return this.mergeSharedProgress(saved.toJSON());
   }
 
   public async deleteVocab(id: string, userId?: string): Promise<boolean> {
     if (!mongoose.Types.ObjectId.isValid(id)) return false;
-    const query: any = { _id: id };
+    const query: any = { _id: id, isShared: { $ne: true } };
     if (userId) {
       query.$or = [{ userId }, { userId: null }, { userId: { $exists: false } }];
+    } else {
+      query.$or = [{ userId: null }, { userId: { $exists: false } }];
     }
     const deleted = await VocabModel.findOneAndDelete(query);
     return !!deleted;
@@ -1249,9 +1355,12 @@ Return ONLY a valid JSON array of objects with exact keys:
 
   public async deleteAllVocab(userId?: string): Promise<number> {
     const scopeQuery = userId
-      ? { userId }
-      : { $or: [{ userId: null }, { userId: { $exists: false } }] };
+      ? { userId, isShared: { $ne: true } }
+      : { $or: [{ userId: null }, { userId: { $exists: false } }], isShared: { $ne: true } };
     const res = await VocabModel.deleteMany(scopeQuery);
+    if (userId) {
+      await UserVocabProgressModel.deleteMany({ userId });
+    }
     return res.deletedCount || 0;
   }
 

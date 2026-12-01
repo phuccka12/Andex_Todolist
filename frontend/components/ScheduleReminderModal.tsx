@@ -51,7 +51,7 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
   tasks,
   authUser,
 }) => {
-  const [activeTab, setActiveTab] = useState<'telegram' | 'email' | 'calendar'>('telegram');
+  const [activeTab, setActiveTab] = useState<'telegram' | 'email' | 'calendar'>('email');
 
   // Telegram state
   const [telegramChatId, setTelegramChatId] = useState('');
@@ -78,6 +78,13 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
   const [morningTime, setMorningTime] = useState('07:00');
   const [autoUpcoming, setAutoUpcoming] = useState(true);
   const [upcomingMinutes, setUpcomingMinutes] = useState(30);
+  const [smtpConfigured, setSmtpConfigured] = useState<boolean>(true);
+  const [showCustomSmtp, setShowCustomSmtp] = useState(false);
+  const [customSmtpEnabled, setCustomSmtpEnabled] = useState(false);
+  const [customSmtpUser, setCustomSmtpUser] = useState('');
+  const [customSmtpPass, setCustomSmtpPass] = useState('');
+  const [hasSavedCustomPass, setHasSavedCustomPass] = useState(false);
+  const [browserNotifPerm, setBrowserNotifPerm] = useState<NotificationPermission | 'unsupported'>('default');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [settingsSavedNotice, setSettingsSavedNotice] = useState(false);
 
@@ -93,19 +100,32 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
   // Load saved settings from backend (Email & Telegram)
   useEffect(() => {
     if (!isOpen) return;
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setBrowserNotifPerm(Notification.permission);
+    } else {
+      setBrowserNotifPerm('unsupported');
+    }
     const fetchSettings = async () => {
       try {
         const emailToQuery = authUser?.email || recipient;
-        if (emailToQuery) {
-          // 1. Email settings
-          const res = await getReminderSettings(emailToQuery);
-          if (res?.setting) {
-            setAutoMorning(res.setting.autoMorningBriefing ?? true);
-            setMorningTime(res.setting.morningBriefingTime || '07:00');
-            setAutoUpcoming(res.setting.autoUpcomingReminder ?? true);
-            setUpcomingMinutes(res.setting.upcomingMinutesBefore || 30);
+        // 1. Email settings
+        const res = await getReminderSettings(emailToQuery || undefined);
+        if (typeof res?.smtpConfigured === 'boolean') {
+          setSmtpConfigured(res.smtpConfigured);
+        }
+        if (res?.setting) {
+          setAutoMorning(res.setting.autoMorningBriefing ?? true);
+          setMorningTime(res.setting.morningBriefingTime || '07:00');
+          setAutoUpcoming(res.setting.autoUpcomingReminder ?? true);
+          setUpcomingMinutes(res.setting.upcomingMinutesBefore || 30);
+          if (res.setting.customSmtp) {
+            setCustomSmtpEnabled(Boolean(res.setting.customSmtp.enabled));
+            setCustomSmtpUser(res.setting.customSmtp.user || '');
+            setHasSavedCustomPass(Boolean(res.setting.customSmtp.hasPass));
           }
+        }
 
+        if (emailToQuery) {
           // 2. Telegram settings
           const tgRes = await getTelegramSettings(emailToQuery);
           if (tgRes?.telegram) {
@@ -273,14 +293,33 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
     }
     try {
       setIsSavingSettings(true);
-      await saveReminderSettings({
+      const res = await saveReminderSettings({
         targetEmail: recipient,
         autoMorningBriefing: autoMorning,
         morningBriefingTime: morningTime,
         autoUpcomingReminder: autoUpcoming,
         upcomingMinutesBefore: upcomingMinutes,
+        ...(showCustomSmtp || customSmtpEnabled || customSmtpUser || customSmtpPass
+          ? {
+              customSmtp: {
+                enabled: customSmtpEnabled,
+                host: 'smtp.gmail.com',
+                port: 465,
+                secure: true,
+                user: customSmtpUser.trim(),
+                pass: customSmtpPass.trim(),
+              },
+            }
+          : {}),
       });
 
+      if (typeof res?.smtpConfigured === 'boolean') {
+        setSmtpConfigured(res.smtpConfigured);
+      }
+      if (customSmtpPass.trim()) {
+        setHasSavedCustomPass(true);
+        setCustomSmtpPass('');
+      }
       soundEngine.playPentatonicChime(4);
       setSettingsSavedNotice(true);
       setTimeout(() => setSettingsSavedNotice(false), 3000);
@@ -730,8 +769,8 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
               </div>
 
               {/* RIGHT COLUMN: EMAIL AUTOMATION WORKER (5 cols) */}
-              <div className="lg:col-span-5 space-y-4 bg-[#FFF1F2] p-5 rounded-2xl border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] flex flex-col justify-between">
-                <div className="space-y-4">
+              <div className="lg:col-span-5 space-y-3.5 bg-[#FFF1F2] p-5 rounded-2xl border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] flex flex-col justify-between">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b-2 border-[#0F172A]">
                     <div className="flex items-center gap-2">
                       <Zap className="w-4 h-4 text-[#E11D48]" />
@@ -739,11 +778,29 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
                         Tự Động Qua Email
                       </h4>
                     </div>
+                    <span
+                      className={`text-[9.5px] font-black px-2 py-0.5 rounded-full border ${
+                        smtpConfigured
+                          ? 'bg-[#DCFCE7] text-emerald-800 border-emerald-700/30'
+                          : 'bg-[#FEF9C3] text-amber-900 border-amber-700/30'
+                      }`}
+                    >
+                      {smtpConfigured ? 'SMTP thật sẵn sàng' : 'Chưa gắn Gmail SMTP'}
+                    </span>
                   </div>
+
+                  {!smtpConfigured && (
+                    <div className="p-2.5 rounded-xl bg-[#FEF9C3] border border-[#0F172A]/25 text-[10.5px] font-semibold text-[#0F172A] leading-relaxed">
+                      Server chưa cài <code className="font-black">SMTP_USER/SMTP_PASS</code> trong <code className="font-black">backend/.env</code> nên email đang chạy chế độ xem trước. Bấm cấu hình Gmail bên dưới để gửi vào hộp thư thật!
+                    </div>
+                  )}
 
                   <div className="p-3.5 rounded-2xl bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-black text-[#0F172A]">Điểm danh sáng (07:00)</span>
+                      <div>
+                        <span className="text-xs font-black text-[#0F172A] block">Điểm danh buổi sáng</span>
+                        <span className="text-[10px] font-semibold text-slate-500">Tổng hợp lịch học trong ngày</span>
+                      </div>
                       <label className="relative inline-flex items-center cursor-pointer shrink-0">
                         <input
                           type="checkbox"
@@ -754,18 +811,125 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
                         <div className="w-11 h-6 bg-white border-2 border-[#0F172A] rounded-full peer peer-checked:bg-[#E11D48] after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-[#0F172A] peer-checked:after:bg-white after:border-2 after:border-[#0F172A] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
                       </label>
                     </div>
-                    <div className="flex items-center justify-between pt-2.5 border-t-2 border-[#0F172A]/15 text-xs">
-                      <span className="font-bold text-slate-700">Cảnh báo trước 30p</span>
-                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+
+                    {autoMorning && (
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-slate-600">Giờ gửi mỗi sáng:</span>
                         <input
-                          type="checkbox"
-                          checked={autoUpcoming}
-                          onChange={(e) => setAutoUpcoming(e.target.checked)}
-                          className="sr-only peer"
+                          type="time"
+                          value={morningTime}
+                          onChange={(e) => setMorningTime(e.target.value)}
+                          className="px-2 py-1 bg-[#FFFDF7] border border-[#0F172A]/30 rounded-lg font-mono font-bold text-xs text-[#0F172A]"
                         />
-                        <div className="w-11 h-6 bg-white border-2 border-[#0F172A] rounded-full peer peer-checked:bg-[#E11D48] after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-[#0F172A] peer-checked:after:bg-white after:border-2 after:border-[#0F172A] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
-                      </label>
+                      </div>
+                    )}
+
+                    <div className="pt-2.5 border-t-2 border-[#0F172A]/15 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-black text-[#0F172A] block">Nhắc trước giờ học</span>
+                          <span className="text-[10px] font-semibold text-slate-500">Tự động gửi nếu có lịch sắp tới</span>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={autoUpcoming}
+                            onChange={(e) => setAutoUpcoming(e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-white border-2 border-[#0F172A] rounded-full peer peer-checked:bg-[#E11D48] after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-[#0F172A] peer-checked:after:bg-white after:border-2 after:border-[#0F172A] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+                        </label>
+                      </div>
+
+                      {autoUpcoming && (
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-slate-600">Gửi email trước:</span>
+                          <select
+                            value={upcomingMinutes}
+                            onChange={(e) => setUpcomingMinutes(Number(e.target.value))}
+                            className="px-2 py-1 bg-[#FFFDF7] border border-[#0F172A]/30 rounded-lg text-[11px] font-bold text-[#0F172A] cursor-pointer"
+                          >
+                            <option value={15}>15 phút</option>
+                            <option value={30}>30 phút</option>
+                            <option value={60}>60 phút</option>
+                          </select>
+                        </div>
+                      )}
                     </div>
+                  </div>
+
+                  {/* Browser Desktop Notification Pairing */}
+                  <div className="p-3 rounded-xl bg-white border border-[#0F172A]/20 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="font-black text-[#0F172A] block">Thông báo Trình duyệt</span>
+                      <span className="text-[10px] font-semibold text-slate-500">
+                        {browserNotifPerm === 'granted'
+                          ? 'Đã bật — reo chuông & bật popup trước giờ học'
+                          : 'Nhận thông báo trực tiếp trên Windows / Chrome'}
+                      </span>
+                    </div>
+                    {browserNotifPerm === 'granted' ? (
+                      <span className="px-2 py-0.5 rounded-lg bg-[#DCFCE7] text-emerald-800 text-[10px] font-black shrink-0">
+                        Đã bật
+                      </span>
+                    ) : browserNotifPerm !== 'unsupported' ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const perm = await Notification.requestPermission();
+                          setBrowserNotifPerm(perm);
+                          if (perm === 'granted') {
+                            soundEngine.playPentatonicChime(4);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#E11D48] text-white text-[10.5px] font-black cursor-pointer shrink-0 hover:bg-[#BE123C]"
+                      >
+                        Bật ngay
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {/* Collapsible Custom Gmail SMTP */}
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomSmtp((v) => !v)}
+                      className="text-[11px] font-black text-[#E11D48] hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <span>{showCustomSmtp ? '▾ Ẩn cấu hình Gmail SMTP riêng' : '▸ Gắn Gmail App Password gửi thư thật'}</span>
+                    </button>
+
+                    {showCustomSmtp && (
+                      <div className="p-3 rounded-2xl bg-white border border-[#0F172A]/25 space-y-2 text-xs">
+                        <label className="flex items-center justify-between cursor-pointer font-bold">
+                          <span>Bật gửi bằng Gmail cá nhân</span>
+                          <input
+                            type="checkbox"
+                            checked={customSmtpEnabled}
+                            onChange={(e) => setCustomSmtpEnabled(e.target.checked)}
+                            className="accent-[#E11D48] w-4 h-4"
+                          />
+                        </label>
+                        <input
+                          type="email"
+                          value={customSmtpUser}
+                          onChange={(e) => setCustomSmtpUser(e.target.value)}
+                          placeholder="Gmail gửi đi (vd: ban@gmail.com)"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#0F172A]/25 text-xs font-semibold"
+                        />
+                        <input
+                          type="password"
+                          value={customSmtpPass}
+                          onChange={(e) => setCustomSmtpPass(e.target.value)}
+                          placeholder={
+                            hasSavedCustomPass
+                              ? 'Đã lưu App Password (để trống nếu giữ nguyên)'
+                              : 'App Password 16 ký tự từ Google Account'
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#0F172A]/25 text-xs font-mono"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -776,7 +940,7 @@ export const ScheduleReminderModal: React.FC<ScheduleReminderModalProps> = ({
                   className="w-full py-2.5 px-3 rounded-xl bg-[#FEF9C3] hover:bg-[#FDE047] text-[#0F172A] border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#0F172A] text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#E11D48]" />
-                  <span>{settingsSavedNotice ? 'Đã Lưu Cấu Hình' : 'Lưu Cài Đặt Email'}</span>
+                  <span>{settingsSavedNotice ? 'Đã Lưu & Kích Hoạt' : 'Lưu Cài Đặt Email Tự Động'}</span>
                 </button>
               </div>
 

@@ -2,6 +2,9 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IVocabDocument extends Document {
   userId?: mongoose.Types.ObjectId;
+  isShared?: boolean;
+  uploadedBy?: mongoose.Types.ObjectId;
+  level?: 'all' | 'foundation' | 'band_5_6' | 'band_65_plus';
   word: string;
   phonetic?: string;
   partOfSpeech?: string;
@@ -22,6 +25,13 @@ export interface IVocabDocument extends Document {
 const VocabSchema = new Schema<IVocabDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    isShared: { type: Boolean, default: false, index: true },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    level: {
+      type: String,
+      enum: ['all', 'foundation', 'band_5_6', 'band_65_plus'],
+      default: 'all',
+    },
     word: { type: String, required: true, trim: true },
     phonetic: { type: String, default: '', trim: true },
     partOfSpeech: { type: String, default: '', trim: true },
@@ -50,6 +60,7 @@ const VocabSchema = new Schema<IVocabDocument>(
 
 VocabSchema.index({ userId: 1, nextReviewAt: 1, createdAt: -1 });
 VocabSchema.index({ userId: 1, word: 1 });
+VocabSchema.index({ isShared: 1, topic: 1, createdAt: -1 });
 
 export const VocabModel = mongoose.model<IVocabDocument>('Vocab', VocabSchema);
 

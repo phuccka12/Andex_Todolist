@@ -8,6 +8,7 @@ import {
   IWritingUpgradeHighlight,
 } from '../models/WritingAttempt.model';
 import { VocabModel } from '../models/Vocab.model';
+import { UserVocabProgressModel } from '../models/UserVocabProgress.model';
 
 export type WritingTaskType = 'task1' | 'task2';
 export type UpgradeMode = 'preserve_voice' | 'band_85';
@@ -339,16 +340,20 @@ class WritingService {
     limit = 8
   ): Promise<PersonalVocabHint[]> {
     const scopeFilter = buildScopeFilter(userId);
-    const words = await VocabModel.find(scopeFilter, {
-      word: 1,
-      phonetic: 1,
-      partOfSpeech: 1,
-      meaning: 1,
-      topic: 1,
-      srsLevel: 1,
-      isSaved: 1,
-      nextReviewAt: 1,
-    })
+    const words = await VocabModel.find(
+      { $or: [scopeFilter, { isShared: true }] },
+      {
+        word: 1,
+        phonetic: 1,
+        partOfSpeech: 1,
+        meaning: 1,
+        topic: 1,
+        srsLevel: 1,
+        isSaved: 1,
+        isShared: 1,
+        nextReviewAt: 1,
+      }
+    )
       .sort({ isSaved: -1, srsLevel: 1, updatedAt: -1 })
       .limit(350)
       .lean();
@@ -741,20 +746,36 @@ Trả về DUY NHẤT JSON thuần túy (KHÔNG bọc markdown \`\`\`), đặt "
         const srsIntervals = [1, 3, 7, 14, 30, 60];
         const scopeFilter = buildScopeFilter(userId);
         const matchingDocs = await VocabModel.find({
-          ...scopeFilter,
+          $or: [scopeFilter, { isShared: true }],
           word: { $in: correctlyUsedWords.map((w: string) => new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) },
         });
         for (const doc of matchingDocs) {
-          const nextLevel = Math.min(5, (doc.srsLevel || 0) + 1);
-          const days = srsIntervals[Math.max(0, nextLevel - 1)] || 1;
-          const nextReview = new Date();
-          nextReview.setDate(nextReview.getDate() + days);
-          doc.srsLevel = nextLevel;
-          doc.correctCount = (doc.correctCount || 0) + 1;
-          doc.reviewCount = (doc.reviewCount || 0) + 1;
-          doc.lastReviewedAt = new Date();
-          doc.nextReviewAt = nextReview;
-          await doc.save();
+          if (doc.isShared) {
+            const existingProg = await UserVocabProgressModel.findOne({ userId, vocabId: doc._id }).lean();
+            const nextLevel = Math.min(5, (existingProg?.srsLevel || 0) + 1);
+            const days = srsIntervals[Math.max(0, nextLevel - 1)] || 1;
+            const nextReview = new Date();
+            nextReview.setDate(nextReview.getDate() + days);
+            await UserVocabProgressModel.findOneAndUpdate(
+              { userId, vocabId: doc._id },
+              {
+                $set: { srsLevel: nextLevel, nextReviewAt: nextReview, lastReviewedAt: new Date() },
+                $inc: { correctCount: 1, reviewCount: 1 },
+              },
+              { upsert: true }
+            );
+          } else {
+            const nextLevel = Math.min(5, (doc.srsLevel || 0) + 1);
+            const days = srsIntervals[Math.max(0, nextLevel - 1)] || 1;
+            const nextReview = new Date();
+            nextReview.setDate(nextReview.getDate() + days);
+            doc.srsLevel = nextLevel;
+            doc.correctCount = (doc.correctCount || 0) + 1;
+            doc.reviewCount = (doc.reviewCount || 0) + 1;
+            doc.lastReviewedAt = new Date();
+            doc.nextReviewAt = nextReview;
+            await doc.save();
+          }
         }
       } catch (srsErr) {
         console.warn('Writing->SRS vocab promotion warning:', srsErr);

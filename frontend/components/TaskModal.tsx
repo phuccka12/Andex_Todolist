@@ -20,6 +20,8 @@ interface TaskModalProps {
   defaultTimeSlot?: string;
   defaultColumn?: 'draft' | 'in_progress' | 'editing' | 'done';
   defaultScheduledDate?: string;
+  defaultTitle?: string;
+  defaultNote?: string;
 }
 
 const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -34,6 +36,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   defaultTimeSlot = '09:00',
   defaultColumn = 'draft',
   defaultScheduledDate,
+  defaultTitle,
+  defaultNote,
 }) => {
   const [title, setTitle] = useState('');
   const [column, setColumn] = useState<'draft' | 'in_progress' | 'editing' | 'done'>(defaultColumn);
@@ -74,7 +78,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setNote(initialTask.note || '');
       setChecklist(initialTask.definition_of_done || []);
     } else {
-      setTitle('');
+      setTitle(defaultTitle || '');
       setColumn(defaultColumn);
       setDayIndex(defaultDayIndex);
       setScheduledDate(defaultScheduledDate || new Date().toISOString().split('T')[0]);
@@ -84,10 +88,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setPriority('#1 Cốt Lõi');
       setColorTheme('twilight');
       setSelectedPaletteGroup('twilight');
-      setNote('');
+      setNote(defaultNote || '');
       setChecklist([]);
     }
-  }, [initialTask, isOpen, defaultDayIndex, defaultTimeSlot]);
+  }, [initialTask, isOpen, defaultDayIndex, defaultTimeSlot, defaultTitle, defaultNote]);
 
   if (!isOpen) return null;
 
@@ -168,18 +172,53 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         </button>
 
         <h3 className="text-lg font-black text-[#0F172A] mb-4">
-          {initialTask ? 'Chỉnh sửa Công việc' : 'Thêm Công việc mới'}
+          {initialTask ? 'Chỉnh sửa Lịch học' : 'Đặt Lịch Học Mới'}
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+          {/* Quick English Study Presets when creating */}
+          {!initialTask && (
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-black text-slate-500">
+                Mẫu lịch học nhanh:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Ôn Từ Vựng SRS (30p)', title: 'Ôn Từ Vựng SRS & Flashcard', mins: 30 },
+                  { label: 'Viết IELTS Task 2 (45p)', title: 'Luyện viết & chấm IELTS Task 2', mins: 45 },
+                  { label: 'Ôn 12 Thì (25p)', title: 'Phản xạ & ghép câu 12 Thì', mins: 25 },
+                  { label: 'Nghe & Đọc chậm (30p)', title: 'Luyện nghe & đọc hiểu tiếng Anh', mins: 30 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playSoftClick();
+                      setTitle(preset.title);
+                      const [hStr, mStr] = (startTime || '09:00').split(':');
+                      const startTotal = (parseInt(hStr, 10) || 9) * 60 + (parseInt(mStr, 10) || 0);
+                      const endTotal = Math.min(23 * 60 + 45, startTotal + preset.mins);
+                      const eh = String(Math.floor(endTotal / 60)).padStart(2, '0');
+                      const em = String(endTotal % 60).padStart(2, '0');
+                      setEndTime(`${eh}:${em}`);
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-[#FFFDF7] hover:bg-[#FEF9C3] border border-[#0F172A]/20 text-[11px] font-bold text-[#0F172A] cursor-pointer transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Title */}
           <div>
-            <label className="block text-xs font-black text-[#0F172A] mb-1">Tên công việc *</label>
+            <label className="block text-xs font-black text-[#0F172A] mb-1">Nội dung buổi học / Mục tiêu *</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="VD: Thiết kế trang thanh toán, Tối ưu database..."
+              placeholder="VD: Ôn 20 từ vựng IELTS, Viết 1 bài Task 2, Luyện 12 thì..."
               required
               className="w-full px-3.5 py-2.5 bg-white border-2 border-[#0F172A] rounded-xl text-sm font-semibold text-[#0F172A] focus:bg-[#FFF1F2] focus:outline-none transition-all"
             />
@@ -277,7 +316,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     {startTime || '09:00'}
                   </span>
                   <span className="text-xs font-extrabold truncate drop-shadow-xs">
-                    {title.trim() || 'Xem trước hiển thị thẻ công việc'}
+                    {title.trim() || 'Xem trước thẻ lịch học'}
                   </span>
                 </div>
                 <span
@@ -419,7 +458,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   disabled={isSubmitting}
                   className="px-3 py-2 bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#E11D48] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-xs font-black rounded-xl transition-all cursor-pointer disabled:opacity-50"
                 >
-                  Xóa công việc
+                  Xóa lịch này
                 </button>
               )}
 
@@ -427,7 +466,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 type="button"
                 onClick={() => {
                   const url = generateGoogleCalendarUrl({
-                    title: title || 'Nhiệm vụ mới',
+                    title: title || 'Buổi học tiếng Anh mới',
                     date: scheduledDate,
                     time: `${startTime} - ${endTime}`,
                     notes: note,
@@ -436,7 +475,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   window.open(url, '_blank');
                 }}
                 className="px-2.5 py-2 bg-white hover:bg-[#FEF9C3] text-[11px] font-black text-[#0F172A] rounded-xl transition-all border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] flex items-center gap-1.5 cursor-pointer"
-                title="Mở Google Calendar và đưa ca việc này vào lịch của bạn"
+                title="Mở Google Calendar và đưa buổi học này vào lịch của bạn"
               >
                 <Calendar className="w-3.5 h-3.5 text-[#E11D48]" />
                 <span>Google Calendar</span>

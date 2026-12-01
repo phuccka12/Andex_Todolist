@@ -5,6 +5,7 @@ import { getStoredSettings } from './settingsStorage';
 export interface VocabItem {
   id: string;
   userId?: string;
+  isShared?: boolean;
   word: string;
   phonetic?: string;
   partOfSpeech?: string;
@@ -756,9 +757,6 @@ export async function clearAllVocab(userId?: string): Promise<boolean> {
       localStorage.removeItem(`${VOCAB_DECK_POS_PREFIX}${userKey}`);
     } catch {}
   }
-  if (!authService.getToken()) {
-    return true;
-  }
   try {
     const res = await fetch(`${API_BASE}/vocab/all`, {
       method: 'DELETE',
@@ -854,66 +852,78 @@ export function parseVocabRowsMatrix(
   let startIdx = 0;
 
   const firstParts = rows[0];
-  if (
-    firstParts.length >= 2 &&
-    /^(word|term|tu|từ|english|từ vựng)$/i.test(firstParts[0])
-  ) {
-    colMap = {};
-    firstParts.forEach((header, idx) => {
-      const h = header.toLowerCase().replace(/\s+/g, '');
-      if (['word', 'term', 'tu', 'từ', 'english', 'từvựng'].includes(h)) colMap!.word = idx;
-      else if (['meaning', 'nghia', 'nghĩa', 'definition', 'vietnamese', 'nghĩatiếngviệt'].includes(h))
-        colMap!.meaning = idx;
-      else if (['phonetic', 'ipa', 'phienam', 'phiênâm'].includes(h)) colMap!.phonetic = idx;
-      else if (['partofspeech', 'pos', 'loaitu', 'loạitừ', 'từloại', 'type'].includes(h))
-        colMap!.partOfSpeech = idx;
-      else if (['example', 'vidu', 'vídụ', 'sentence'].includes(h)) colMap!.example = idx;
-      else if (['exampletranslation', 'dichvidu', 'dịchvídụ', 'translation', 'dich'].includes(h))
-        colMap!.exampleTranslation = idx;
-      else if (['topic', 'tag', 'chude', 'chủđề', 'category'].includes(h)) colMap!.topic = idx;
-    });
+  const candidateMap: Record<string, number> = {};
+  firstParts.forEach((header, idx) => {
+    const h = header.toLowerCase().replace(/[\s_.-]+/g, '');
+    if (['word', 'term', 'tu', 'từ', 'english', 'từvựng', 'tutienganh', 'vocabulary', 'vocab'].includes(h)) {
+      candidateMap.word = idx;
+    } else if (
+      ['meaning', 'nghia', 'nghĩa', 'definition', 'vietnamese', 'nghĩatiếngviệt', 'nghiatiengviet', 'nghiaviet', 'nghĩaviệt', 'mean'].includes(h)
+    ) {
+      candidateMap.meaning = idx;
+    } else if (['phonetic', 'ipa', 'phienam', 'phiênâm', 'pronunciation'].includes(h)) {
+      candidateMap.phonetic = idx;
+    } else if (['partofspeech', 'pos', 'loaitu', 'loạitừ', 'từloại', 'type', 'wordtype'].includes(h)) {
+      candidateMap.partOfSpeech = idx;
+    } else if (['example', 'vidu', 'vídụ', 'sentence', 'examplesentence'].includes(h)) {
+      candidateMap.example = idx;
+    } else if (['exampletranslation', 'dichvidu', 'dịchvídụ', 'translation', 'dich'].includes(h)) {
+      candidateMap.exampleTranslation = idx;
+    } else if (['topic', 'tag', 'chude', 'chủđề', 'category', 'theme', 'unit'].includes(h)) {
+      candidateMap.topic = idx;
+    }
+  });
+
+  if (candidateMap.word !== undefined && (candidateMap.meaning !== undefined || firstParts.length >= 2)) {
+    colMap = candidateMap;
     startIdx = 1;
   }
 
   for (let i = startIdx; i < rows.length; i++) {
     const parts = rows[i];
-    const word = colMap ? parts[colMap.word ?? 0] || '' : parts[0] || '';
-    const meaning = colMap ? parts[colMap.meaning ?? 1] || '' : parts[1] || '';
+    // Handle positional rows starting with an index/STT column (e.g. "1 | negotiate | Đàm phán")
+    const startsWithIndex = !colMap && parts.length >= 3 && /^\d+$/.test(parts[0]);
+    const p = startsWithIndex ? parts.slice(1) : parts;
+
+    const word = colMap ? parts[colMap.word] || '' : p[0] || '';
+    const meaning = colMap
+      ? parts[colMap.meaning ?? (colMap.word === 0 ? 1 : 0)] || ''
+      : p[1] || '';
 
     if (word && meaning) {
       const phonetic = colMap
         ? colMap.phonetic !== undefined
           ? parts[colMap.phonetic] || ''
           : ''
-        : parts[2] || '';
+        : p[2] || '';
       const partOfSpeech = colMap
         ? colMap.partOfSpeech !== undefined
           ? parts[colMap.partOfSpeech] || ''
           : ''
-        : parts.length >= 6
-        ? parts[3] || ''
+        : p.length >= 6
+        ? p[3] || ''
         : '';
       const example = colMap
         ? colMap.example !== undefined
           ? parts[colMap.example] || ''
           : ''
-        : parts.length >= 6
-        ? parts[4] || ''
-        : parts[3] || '';
+        : p.length >= 6
+        ? p[4] || ''
+        : p[3] || '';
       const exampleTranslation = colMap
         ? colMap.exampleTranslation !== undefined
           ? parts[colMap.exampleTranslation] || ''
           : ''
-        : parts.length >= 6
-        ? parts[5] || ''
+        : p.length >= 6
+        ? p[5] || ''
         : '';
       const rawTopic = colMap
         ? colMap.topic !== undefined
           ? parts[colMap.topic] || ''
           : ''
-        : parts.length >= 6
-        ? parts[6] || ''
-        : parts[4] || '';
+        : p.length >= 6
+        ? p[6] || ''
+        : p[4] || '';
 
       parsed.push({
         word,
@@ -965,6 +975,50 @@ export function parseStructuredVocabLines(
   });
 
   return parseVocabRowsMatrix(matrix, defaultTopic);
+}
+
+/**
+ * Parses ALL non-empty sheets of an Excel workbook (.xlsx/.xls).
+ * Uses each sheet name as fallback topic when defaultTopic is generic ('Tự động'/'Chung').
+ */
+export function parseExcelWorkbookToVocabDrafts(
+  XLSXLib: typeof import('xlsx'),
+  buffer: ArrayBuffer,
+  requestedTopic = 'Tự động'
+): { drafts: ExtractedVocabDraft[]; rawFallbackWords: string[] } {
+  const workbook = XLSXLib.read(buffer, { type: 'array' });
+  const drafts: ExtractedVocabDraft[] = [];
+  const rawFallbackWords: string[] = [];
+  const isGenericReq = !requestedTopic.trim() || ['tự động', 'chung', 'auto'].includes(requestedTopic.trim().toLowerCase());
+
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) continue;
+    const rows = XLSXLib.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+    if (!rows || rows.length === 0) continue;
+
+    const cleanSheetName = sheetName.trim();
+    const isGenericSheet = /^(sheet\d+|vocabtemplate|trang\s*\d+)$/i.test(cleanSheetName);
+    const sheetTopic = isGenericReq && !isGenericSheet ? cleanSheetName : requestedTopic;
+
+    const structured = parseVocabRowsMatrix(rows, sheetTopic);
+    if (structured && structured.length > 0) {
+      drafts.push(...structured);
+    } else {
+      for (const r of rows) {
+        if (!Array.isArray(r)) continue;
+        const firstNonEmpty = r.map((c) => String(c ?? '').trim()).find((c) => c && !/^\d+$/.test(c)) || '';
+        if (
+          firstNonEmpty &&
+          !/^(word|term|tu|từ|english|từ vựng|stt|no|#)$/i.test(firstNonEmpty)
+        ) {
+          rawFallbackWords.push(firstNonEmpty);
+        }
+      }
+    }
+  }
+
+  return { drafts, rawFallbackWords };
 }
 
 let activeTtsAudio: HTMLAudioElement | null = null;

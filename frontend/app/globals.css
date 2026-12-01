@@ -58,3 +58,178 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Christmas Seasonal Mode (GPU-light pure CSS animations) */
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.7);
+  }
+  85% {
+    opacity: var(--flake-opacity, 0.7);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 24px), 106vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-bulb-twinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+}
+
+.christmas-flake {
+  animation: christmas-snow-fall var(--flake-duration, 14s) linear var(--flake-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-bulb {
+  animation: christmas-bulb-twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes christmas-sleigh-fly {
+  0% {
+    transform: translate3d(-105%, 0, 0);
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(106vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-parade-wave {
+  0%, 100% {
+    transform: translate3d(0, 6px, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes christmas-pup-glide {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.6deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes christmas-sparkle-trail {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-52px, 8px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-ribbon-shimmer {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-20deg);
+  }
+  100% {
+    transform: translate3d(320%, 0, 0) skewX(-20deg);
+  }
+}
+
+@keyframes christmas-float-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) rotate(-2deg);
+  }
+}
+
+@keyframes christmas-pendulum-sway {
+  0%, 100% {
+    transform: rotate(-4.5deg);
+  }
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes christmas-gift-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-6deg) scale(1.04); }
+  40% { transform: rotate(6deg) scale(1.06); }
+  60% { transform: rotate(-4deg) scale(1.04); }
+  80% { transform: rotate(4deg) scale(1.02); }
+}
+
+.christmas-sleigh-fly {
+  animation: christmas-sleigh-fly 13s linear forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.christmas-parade-wave {
+  animation: christmas-parade-wave 3.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.christmas-pup-glide {
+  animation: christmas-pup-glide 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.christmas-sparkle-trail {
+  animation: christmas-sparkle-trail 1.35s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-ribbon-shimmer {
+  animation: christmas-ribbon-shimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.christmas-bob {
+  animation: christmas-float-bob 3.2s ease-in-out infinite;
+}
+
+.christmas-sway {
+  transform-origin: 50% 8%;
+  animation: christmas-pendulum-sway 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.christmas-gift-wiggle:hover {
+  animation: christmas-gift-wiggle 0.7s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-flake,
+  .christmas-bulb,
+  .christmas-sleigh-fly,
+  .christmas-parade-wave,
+  .christmas-pup-glide,
+  .christmas-sparkle-trail,
+  .christmas-ribbon-shimmer,
+  .christmas-bob,
+  .christmas-sway {
+    animation: none !important;
+  }
+}

@@ -6,11 +6,21 @@ import { PostcardEmailRequest } from '../types/index';
 import { telegramService } from './telegram.service';
 
 
+export interface SmtpOverrideConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  secure: boolean;
+}
+
 export interface ScheduleReminderRequest {
   recipient: string;
   subject?: string;
   dateStr?: string; // YYYY-MM-DD or display date
   customMessage?: string;
+  customSmtp?: SmtpOverrideConfig;
   tasks?: Array<{
     title: string;
     time?: string;
@@ -167,7 +177,7 @@ class EmailService {
         day: 'numeric',
       });
 
-      const { transporter, sender, isPreview } = await this.getTransporter();
+      const { transporter, sender, isPreview } = await this.getTransporter(req.customSmtp);
 
       const htmlContent = this.renderScheduleHtmlTemplate({
         dateText,
@@ -176,7 +186,7 @@ class EmailService {
         tasks,
       });
 
-      const subject = req.subject || `[Gencoore] Nhắc Lịch Làm Việc & Ca Trọng Tâm: ${dateText}`;
+      const subject = req.subject || `[Gencoore] Nhắc Lịch Học Tiếng Anh: ${dateText}`;
 
       const info = await transporter.sendMail({
         from: sender,
@@ -288,7 +298,7 @@ class EmailService {
                           GENCOORE • HỆ THỐNG NHẮC LỊCH TỰ ĐỘNG
                         </div>
                         <h1 style="margin: 6px 0 0 0; font-size: 20px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">
-                          Lịch Trình Công Việc
+                          Lịch Học & Mục Tiêu Hôm Nay
                         </h1>
                         <p style="margin: 4px 0 0 0; font-size: 13px; color: #94A3B8;">
                           ${data.dateText}
@@ -336,13 +346,13 @@ class EmailService {
               <tr>
                 <td style="padding: 24px 32px;">
                   <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748B; margin-bottom: 12px;">
-                    Chi Tiết Ca Việc Hôm Nay (${totalTasks})
+                    Chi Tiết Buổi Học Đã Xếp Lịch (${totalTasks})
                   </div>
                   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse;">
                     ${totalTasks > 0 ? taskRows : `
                       <tr>
                         <td colspan="3" style="text-align: center; padding: 32px 16px; color: #64748B; font-size: 13px;">
-                          Không có ca làm việc nào được xếp lịch cho thời điểm này.
+                          Không có buổi học nào được xếp lịch cho thời điểm này.
                         </td>
                       </tr>
                     `}
@@ -429,6 +439,76 @@ class EmailService {
     }
   }
 
+  private getVietnamClockParts() {
+    const now = new Date();
+    const vnDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+
+    const timeParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+
+    const hh = Number(timeParts.find((p) => p.type === 'hour')?.value || '0');
+    const mm = Number(timeParts.find((p) => p.type === 'minute')?.value || '0');
+    const totalMinutes = hh * 60 + mm;
+
+    const weekdayShort = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      weekday: 'short',
+    }).format(now);
+    const dayMap: Record<string, number> = {
+      Mon: 0,
+      Tue: 1,
+      Wed: 2,
+      Thu: 3,
+      Fri: 4,
+      Sat: 5,
+      Sun: 6,
+    };
+    const dayIndex = dayMap[weekdayShort] ?? ((now.getDay() + 6) % 7);
+
+    return {
+      vnDateStr,
+      totalMinutes,
+      dayIndex,
+    };
+  }
+
+  /**
+   * Ensure logged-in users have automatic email reminders enabled as soon as they schedule sessions.
+   */
+  public async ensureDefaultReminderForUser(userId?: string, email?: string): Promise<void> {
+    if (!email || !email.includes('@')) return;
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+      const existing = await ReminderSettingModel.findOne({
+        $or: [...(userId ? [{ userId }] : []), { targetEmail: cleanEmail }],
+      });
+      if (!existing) {
+        await ReminderSettingModel.create({
+          userId: userId || undefined,
+          targetEmail: cleanEmail,
+          autoMorningBriefing: true,
+          morningBriefingTime: '07:00',
+          autoUpcomingReminder: true,
+          upcomingMinutesBefore: 30,
+        });
+      } else if (userId && !existing.userId) {
+        existing.userId = userId as any;
+        await existing.save();
+      }
+    } catch (err) {
+      console.warn('[Auto-Reminder] Could not ensure default reminder setting:', err);
+    }
+  }
+
   /**
    * Starts the automatic background reminder poller (Runs every 60s)
    */
@@ -447,28 +527,39 @@ class EmailService {
   }
 
   private async checkAndTriggerAutomatedReminders() {
-    const now = new Date();
-    const currentHours = now.getHours().toString().padStart(2, '0');
-    const currentMinutes = now.getMinutes().toString().padStart(2, '0');
-    const currentTimeStr = `${currentHours}:${currentMinutes}`;
-    const todayYmd = now.toISOString().slice(0, 10);
+    const { vnDateStr: todayYmd, totalMinutes: currentTotalMinutes, dayIndex: todayDayIndex } =
+      this.getVietnamClockParts();
 
-    // 1. Check Morning Daily Briefings
+    const todayTaskDateCondition = {
+      $or: [
+        { scheduled_date: todayYmd },
+        {
+          $and: [
+            { $or: [{ scheduled_date: { $exists: false } }, { scheduled_date: '' }] },
+            { day_index: todayDayIndex },
+          ],
+        },
+      ],
+    };
+
+    // 1. Check Morning Daily Briefings (5-minute window avoids missed ticks)
     const settingsForBriefing = await ReminderSettingModel.find({
       autoMorningBriefing: true,
-      morningBriefingTime: currentTimeStr,
       lastBriefingDate: { $ne: todayYmd },
     });
 
     for (const setting of settingsForBriefing) {
       try {
-        // Query tasks for this user or general tasks for today
+        const m = (setting.morningBriefingTime || '07:00').match(/(\d{1,2}):(\d{2})/);
+        if (!m) continue;
+        const targetMinutes = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+        if (currentTotalMinutes < targetMinutes || currentTotalMinutes > targetMinutes + 5) {
+          continue;
+        }
+
         const query: any = {
-          $or: [
-            { scheduled_date: todayYmd },
-            { scheduled_date: { $exists: false } },
-            { scheduled_date: '' },
-          ],
+          column: { $ne: 'done' },
+          ...todayTaskDateCondition,
         };
         if (setting.userId) query.userId = setting.userId;
 
@@ -476,9 +567,10 @@ class EmailService {
         if (tasks.length > 0) {
           await this.sendScheduleReminder({
             recipient: setting.targetEmail,
-            subject: `[Gencoore] Báo Cáo Buổi Sáng & Lịch Trình Ngày Hôm Nay (${todayYmd})`,
+            subject: `[Gencoore] Lịch Học Tiếng Anh Hôm Nay (${todayYmd})`,
             dateStr: todayYmd,
-            customMessage: 'Chào buổi sáng! Đây là danh sách các ca công việc trọng tâm được lên lịch cho ngày hôm nay của bạn.',
+            customMessage: `Chào buổi sáng! Hôm nay bạn có ${tasks.length} buổi học đã lên lịch — chuẩn bị bắt đầu nhé.`,
+            customSmtp: setting.customSmtp,
             tasks: tasks.map((t) => ({
               title: t.title,
               time: `${t.time_box.start} - ${t.time_box.end}`,
@@ -489,7 +581,6 @@ class EmailService {
             })),
           });
 
-          // Dispatch to Telegram if configured
           if (setting.telegram?.enabled && setting.telegram?.chatId) {
             await telegramService.sendScheduleBriefing(
               setting.telegram.chatId,
@@ -510,30 +601,26 @@ class EmailService {
 
         setting.lastBriefingDate = todayYmd;
         await setting.save();
-        console.log(`[Auto-Reminder] Sent daily morning briefing to ${setting.targetEmail}`);
+        if (tasks.length > 0) {
+          console.log(`[Auto-Reminder] Sent daily morning briefing to ${setting.targetEmail}`);
+        }
       } catch (briefingErr) {
         console.error(`Failed morning briefing for ${setting.targetEmail}:`, briefingErr);
       }
     }
 
-    // 2. Check Upcoming Task Reminders (e.g. within 15/30/60 minutes)
+    // 2. Check Upcoming Study Session Reminders (e.g. within 15/30/60 minutes)
     const activeSettings = await ReminderSettingModel.find({
       autoUpcomingReminder: true,
     });
 
     for (const setting of activeSettings) {
       const minutesBefore = setting.upcomingMinutesBefore || 30;
-      const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
 
-      // Query active, unsent tasks for today
       const upcomingQuery: any = {
         column: { $ne: 'done' },
         email_reminder_sent: { $ne: true },
-        $or: [
-          { scheduled_date: todayYmd },
-          { scheduled_date: { $exists: false } },
-          { scheduled_date: '' },
-        ],
+        ...todayTaskDateCondition,
       };
       if (setting.userId) upcomingQuery.userId = setting.userId;
 
@@ -544,51 +631,53 @@ class EmailService {
         if (!m) return false;
         const taskStartMinutes = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
         const diffMinutes = taskStartMinutes - currentTotalMinutes;
-        // Trigger if task starts within the reminder window (0 < diffMinutes <= minutesBefore)
         return diffMinutes > 0 && diffMinutes <= minutesBefore;
       });
 
       if (matchedTasks.length > 0) {
-        await this.sendScheduleReminder({
-          recipient: setting.targetEmail,
-          subject: `[Gencoore Nhắc Nhở] Sắp bắt đầu ca việc trong ${minutesBefore} phút: ${matchedTasks[0].title}`,
-          dateStr: todayYmd,
-          customMessage: `Nhắc nhở tự động: Bạn có ${matchedTasks.length} ca làm việc sắp bắt đầu trong ${minutesBefore} phút tới.`,
-          tasks: matchedTasks.map((t) => ({
-            title: t.title,
-            time: `${t.time_box.start} - ${t.time_box.end}`,
-            priority: t.priority,
-            category: t.category,
-            note: t.note,
-            column: t.column,
-          })),
-        });
+        try {
+          await this.sendScheduleReminder({
+            recipient: setting.targetEmail,
+            subject: `[Gencoore Nhắc Lịch] Sắp tới giờ học (${matchedTasks[0].time_box?.start}): ${matchedTasks[0].title}`,
+            dateStr: todayYmd,
+            customMessage: `Nhắc nhở tự động: Bạn có ${matchedTasks.length} buổi học sắp bắt đầu trong vòng ${minutesBefore} phút tới.`,
+            customSmtp: setting.customSmtp,
+            tasks: matchedTasks.map((t) => ({
+              title: t.title,
+              time: `${t.time_box.start} - ${t.time_box.end}`,
+              priority: t.priority,
+              category: t.category,
+              note: t.note,
+              column: t.column,
+            })),
+          });
 
-        // Dispatch to Telegram if configured
-        if (setting.telegram?.enabled && setting.telegram?.chatId) {
-          for (const item of matchedTasks) {
-            await telegramService.sendUpcomingAlert(
-              setting.telegram.chatId,
-              {
-                title: item.title,
-                time: `${item.time_box.start} - ${item.time_box.end}`,
-                priority: item.priority,
-                category: item.category,
-                note: item.note,
-                column: item.column,
-              },
-              minutesBefore,
-              setting.telegram.botToken
-            );
+          if (setting.telegram?.enabled && setting.telegram?.chatId) {
+            for (const item of matchedTasks) {
+              await telegramService.sendUpcomingAlert(
+                setting.telegram.chatId,
+                {
+                  title: item.title,
+                  time: `${item.time_box.start} - ${item.time_box.end}`,
+                  priority: item.priority,
+                  category: item.category,
+                  note: item.note,
+                  column: item.column,
+                },
+                minutesBefore,
+                setting.telegram.botToken
+              );
+            }
           }
-        }
 
-        // Mark as sent so we don't spam
-        await TaskModel.updateMany(
-          { _id: { $in: matchedTasks.map((t) => t._id) } },
-          { $set: { email_reminder_sent: true } }
-        );
-        console.log(`[Auto-Reminder] Successfully triggered reminder for ${matchedTasks.length} task(s) to ${setting.targetEmail}`);
+          await TaskModel.updateMany(
+            { _id: { $in: matchedTasks.map((t) => t._id) } },
+            { $set: { email_reminder_sent: true } }
+          );
+          console.log(`[Auto-Reminder] Successfully triggered reminder for ${matchedTasks.length} session(s) to ${setting.targetEmail}`);
+        } catch (upcomingErr) {
+          console.error(`Failed upcoming reminder for ${setting.targetEmail}:`, upcomingErr);
+        }
       }
     }
   }
@@ -675,6 +764,57 @@ class EmailService {
     } catch (err: any) {
       console.error('[Email Service ✉️] Failed to send reset OTP email:', err);
       return { success: false, isRealEmailSent: false, error: err.message };
+    }
+  }
+
+  public async sendAdminDirectEmail(input: {
+    to: string;
+    subject: string;
+    bodyText: string;
+    recipientName?: string;
+  }): Promise<{ sent: boolean; isRealEmailSent: boolean; error?: string }> {
+    try {
+      const safeBody = String(input.bodyText || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br/>');
+
+      const html = `
+        <div style="font-family:'Segoe UI',Arial,sans-serif;background:#FFFDF7;padding:24px;border:2px solid #0F172A;border-radius:16px;max-width:540px;margin:0 auto;color:#0F172A;">
+          <div style="background:#E11D48;color:#FFFFFF;padding:14px 18px;border-radius:12px;margin-bottom:16px;font-weight:800;font-size:15px;">
+            Gencoore Admin Studio
+          </div>
+          <p style="font-size:14px;margin:0 0 12px 0;">Xin chào <strong>${input.recipientName || 'bạn'}</strong>,</p>
+          <div style="font-size:14px;line-height:1.6;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:16px;">
+            ${safeBody}
+          </div>
+          <p style="font-size:11px;color:#64748B;margin-top:16px;">Email được gửi từ Quản trị viên hệ thống Gencoore.</p>
+        </div>
+      `;
+
+      const isReal = this.isRealSmtpConfigured();
+      if (isReal) {
+        const { transporter, sender } = await this.getTransporter();
+        await transporter.sendMail({
+          from: sender,
+          to: input.to,
+          subject: input.subject,
+          html,
+        });
+      }
+
+      await EmailLogModel.create({
+        recipient: input.to,
+        type: 'sunrise',
+        title: input.subject,
+        haiku: String(input.bodyText || '').slice(0, 140) || 'Admin message',
+        weather: isReal ? 'Admin SMTP' : 'Simulated (No SMTP)',
+      }).catch(() => {});
+
+      return { sent: true, isRealEmailSent: isReal };
+    } catch (err: any) {
+      return { sent: false, isRealEmailSent: false, error: err.message };
     }
   }
 }

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { emailService } from '../services/email.service';
 import { ReminderSettingModel } from '../models/ReminderSetting.model';
 import { TaskModel } from '../models/Task.model';
+import { optionalAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 
 export const emailRouter = Router();
 
@@ -23,17 +24,24 @@ emailRouter.post('/dispatch', handleDispatch);
 emailRouter.post('/send-postcard', handleDispatch);
 
 // Send Instant Schedule Reminder Email
-emailRouter.post('/send-schedule-reminder', async (req: Request, res: Response) => {
+emailRouter.post('/send-schedule-reminder', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { recipient, subject, dateStr, customMessage, tasks } = req.body;
     if (!recipient) {
       return res.status(400).json({ success: false, error: 'Vui lòng cung cấp địa chỉ email người nhận (recipient).' });
     }
 
+    const cleanRecipient = String(recipient).trim().toLowerCase();
+    const settingQuery = req.user?.id
+      ? { $or: [{ userId: req.user.id }, { targetEmail: cleanRecipient }] }
+      : { targetEmail: cleanRecipient };
+    const savedSetting = await ReminderSettingModel.findOne(settingQuery).sort({ updatedAt: -1 });
+
     let finalTasks = tasks;
     if (!finalTasks || finalTasks.length === 0) {
-      // If client didn't supply tasks, query from MongoDB
-      const dbTasks = await TaskModel.find({ column: { $ne: 'done' } }).limit(20);
+      const taskQuery: any = { column: { $ne: 'done' } };
+      if (req.user?.id) taskQuery.userId = req.user.id;
+      const dbTasks = await TaskModel.find(taskQuery).limit(20);
       finalTasks = dbTasks.map((t) => ({
         title: t.title,
         time: `${t.time_box.start} - ${t.time_box.end}`,
@@ -45,10 +53,11 @@ emailRouter.post('/send-schedule-reminder', async (req: Request, res: Response) 
     }
 
     const result = await emailService.sendScheduleReminder({
-      recipient,
+      recipient: cleanRecipient,
       subject,
       dateStr,
       customMessage,
+      customSmtp: savedSetting?.customSmtp,
       tasks: finalTasks,
     });
 
@@ -60,32 +69,62 @@ emailRouter.post('/send-schedule-reminder', async (req: Request, res: Response) 
 });
 
 // Get or Create Reminder Settings
-emailRouter.get('/settings', async (req: Request, res: Response) => {
+emailRouter.get('/settings', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { email } = req.query;
-    let query: any = {};
-    if (email) query.targetEmail = String(email).trim().toLowerCase();
+    const cleanEmail = email ? String(email).trim().toLowerCase() : req.user?.email?.toLowerCase() || '';
 
-    let setting = await ReminderSettingModel.findOne(query).sort({ updatedAt: -1 });
-    if (!setting && email) {
-      setting = await ReminderSettingModel.create({
-        targetEmail: String(email).trim().toLowerCase(),
-        autoMorningBriefing: true,
-        morningBriefingTime: '07:00',
-        autoUpcomingReminder: true,
-        upcomingMinutesBefore: 30,
-      });
+    let setting: any = null;
+    if (req.user?.id || cleanEmail) {
+      const clauses: any[] = [];
+      if (req.user?.id) clauses.push({ userId: req.user.id });
+      if (cleanEmail) clauses.push({ targetEmail: cleanEmail });
+      setting = await ReminderSettingModel.findOne({ $or: clauses }).sort({ updatedAt: -1 });
+
+      if (!setting && cleanEmail) {
+        setting = await ReminderSettingModel.create({
+          userId: req.user?.id || undefined,
+          targetEmail: cleanEmail,
+          autoMorningBriefing: true,
+          morningBriefingTime: '07:00',
+          autoUpcomingReminder: true,
+          upcomingMinutesBefore: 30,
+        });
+      }
     }
+
+    const hasCustomSmtp = Boolean(
+      setting?.customSmtp?.enabled && setting?.customSmtp?.user && setting?.customSmtp?.pass
+    );
+    const smtpConfigured = emailService.isRealSmtpConfigured() || hasCustomSmtp;
+
+    const safeSetting = setting
+      ? {
+          ...setting.toObject(),
+          customSmtp: setting.customSmtp
+            ? {
+                enabled: Boolean(setting.customSmtp.enabled),
+                host: setting.customSmtp.host || 'smtp.gmail.com',
+                port: setting.customSmtp.port || 465,
+                user: setting.customSmtp.user || '',
+                secure: setting.customSmtp.secure ?? true,
+                hasPass: Boolean(setting.customSmtp.pass),
+              }
+            : undefined,
+        }
+      : {
+          targetEmail: cleanEmail,
+          autoMorningBriefing: true,
+          morningBriefingTime: '07:00',
+          autoUpcomingReminder: true,
+          upcomingMinutesBefore: 30,
+        };
 
     res.json({
       success: true,
-      setting: setting || {
-        targetEmail: '',
-        autoMorningBriefing: true,
-        morningBriefingTime: '07:00',
-        autoUpcomingReminder: true,
-        upcomingMinutesBefore: 30,
-      },
+      smtpConfigured,
+      serverSmtpConfigured: emailService.isRealSmtpConfigured(),
+      setting: safeSetting,
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -93,7 +132,7 @@ emailRouter.get('/settings', async (req: Request, res: Response) => {
 });
 
 // Save or Update Reminder Settings
-emailRouter.post('/settings', async (req: Request, res: Response) => {
+emailRouter.post('/settings', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const {
       targetEmail,
@@ -109,23 +148,49 @@ emailRouter.post('/settings', async (req: Request, res: Response) => {
     }
 
     const cleanEmail = String(targetEmail).trim().toLowerCase();
+    const lookupClauses: any[] = [{ targetEmail: cleanEmail }];
+    if (req.user?.id) lookupClauses.unshift({ userId: req.user.id });
 
-    const updated = await ReminderSettingModel.findOneAndUpdate(
-      { targetEmail: cleanEmail },
-      {
-        targetEmail: cleanEmail,
-        autoMorningBriefing: autoMorningBriefing ?? true,
-        morningBriefingTime: morningBriefingTime || '07:00',
-        autoUpcomingReminder: autoUpcomingReminder ?? true,
-        upcomingMinutesBefore: upcomingMinutesBefore || 30,
-        customSmtp,
-      },
-      { upsert: true, new: true }
+    const existing = await ReminderSettingModel.findOne({ $or: lookupClauses }).sort({ updatedAt: -1 });
+
+    let mergedCustomSmtp = existing?.customSmtp;
+    if (customSmtp !== undefined) {
+      mergedCustomSmtp = {
+        enabled: Boolean(customSmtp.enabled),
+        host: String(customSmtp.host || 'smtp.gmail.com').trim(),
+        port: Number(customSmtp.port) || 465,
+        user: String(customSmtp.user || '').trim(),
+        pass: customSmtp.pass ? String(customSmtp.pass).trim() : existing?.customSmtp?.pass || '',
+        secure: customSmtp.secure !== undefined ? Boolean(customSmtp.secure) : Number(customSmtp.port || 465) === 465,
+      };
+    }
+
+    const updatePayload: any = {
+      targetEmail: cleanEmail,
+      autoMorningBriefing: autoMorningBriefing ?? true,
+      morningBriefingTime: morningBriefingTime || '07:00',
+      autoUpcomingReminder: autoUpcomingReminder ?? true,
+      upcomingMinutesBefore: Number(upcomingMinutesBefore) || 30,
+    };
+    if (req.user?.id) {
+      updatePayload.userId = req.user.id;
+    }
+    if (mergedCustomSmtp) {
+      updatePayload.customSmtp = mergedCustomSmtp;
+    }
+
+    const updated = existing
+      ? await ReminderSettingModel.findByIdAndUpdate(existing._id, { $set: updatePayload }, { new: true })
+      : await ReminderSettingModel.create(updatePayload);
+
+    const hasCustomSmtp = Boolean(
+      updated?.customSmtp?.enabled && updated?.customSmtp?.user && updated?.customSmtp?.pass
     );
 
     res.json({
       success: true,
-      message: 'Đã lưu cấu hình tự động nhắc lịch thành công',
+      smtpConfigured: emailService.isRealSmtpConfigured() || hasCustomSmtp,
+      message: 'Đã lưu cấu hình tự động nhắc lịch qua Email thành công',
       setting: updated,
     });
   } catch (err: any) {

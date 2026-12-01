@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { taskService } from '../services/task.service';
+import { emailService } from '../services/email.service';
 import { optionalAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 
 export const taskRouter = Router();
@@ -29,6 +30,9 @@ taskRouter.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Resp
 taskRouter.post('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const newTask = await taskService.createTask(req.body, req.user?.id);
+    if (req.user?.id && req.user?.email) {
+      emailService.ensureDefaultReminderForUser(req.user.id, req.user.email).catch(() => {});
+    }
     res.status(201).json(newTask);
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to create task in MongoDB Atlas', details: err.message });
@@ -40,6 +44,9 @@ taskRouter.put('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Resp
   try {
     const updated = await taskService.updateTask(req.params.id, req.body, req.user?.id);
     if (!updated) return res.status(404).json({ error: 'Task not found' });
+    if (req.user?.id && req.user?.email) {
+      emailService.ensureDefaultReminderForUser(req.user.id, req.user.email).catch(() => {});
+    }
     res.json(updated);
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to update task', details: err.message });

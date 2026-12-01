@@ -1,4 +1,4 @@
-export type AppTheme = 'slate' | 'cream' | 'graphite' | 'midnight' | 'sage' | 'custom';
+export type AppTheme = 'slate' | 'cream' | 'graphite' | 'midnight' | 'sage' | 'christmas' | 'custom';
 
 export interface CustomThemeConfig {
   sidebarBg: string;       // Hex e.g. '#1E1B4B'
@@ -89,6 +89,18 @@ export const THEME_OPTIONS: ThemeOption[] = [
     swatches: ['#0E131F', '#141A24', '#38BDF8'],
   },
   {
+    id: 'christmas',
+    name: 'Noel Ấm Áp (Giáng Sinh)',
+    subtitle: 'Xanh thông Noel cổ điển kết hợp sắc đỏ lễ hội & kem tuyết ấm áp',
+    sidebarBg: 'bg-[#14532D]',
+    sidebarBorder: 'border-[#0F172A]',
+    canvasBg: 'bg-[#FFFBF4]',
+    cardBg: 'bg-white',
+    textColor: 'text-[#0F172A]',
+    accentColor: '#E11D48',
+    swatches: ['#14532D', '#FFFBF4', '#E11D48'],
+  },
+  {
     id: 'custom',
     name: 'Tự Phối Màu (Custom)',
     subtitle: 'Tự do chọn màu Sidebar, màu nền Canvas & màu nút bấm theo ý muốn',
@@ -133,6 +145,7 @@ export interface AppSettings {
   autoScrollToNow: boolean;
   theme: AppTheme;
   customTheme?: CustomThemeConfig;
+  christmasMode?: boolean;
   sidebarCollapsed: boolean;
   vocabVoice: string;
   vocabSpeechRate: number; // 0.7 to 1.25
@@ -147,6 +160,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoScrollToNow: true,
   theme: 'slate',
   customTheme: DEFAULT_CUSTOM_THEME,
+  christmasMode: true,
   sidebarCollapsed: false,
   vocabVoice: 'en-US-AriaNeural',
   vocabSpeechRate: 1.0,

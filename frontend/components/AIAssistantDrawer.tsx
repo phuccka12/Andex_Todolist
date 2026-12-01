@@ -41,29 +41,29 @@ interface ChatMsg {
 const INITIAL_WELCOME_MSG: ChatMsg = {
   id: 'init-1',
   sender: 'ai',
-  text: 'Chào bạn nha! Mình là **Gencoore AI** ✨\n\nMình có thể tìm giúp bạn khung giờ rảnh đẹp nhất, ghim nhanh việc quan trọng lên lịch hoặc gửi nhắc nhở qua Telegram. Hôm nay mình phụ bạn việc gì trước nào? 😊',
+  text: 'Chào bạn nha! Mình là **Gencoore AI** ✨\n\nMình có thể tìm giúp bạn khung giờ trống đẹp nhất để học **Từ vựng**, ôn **12 Thì**, viết **IELTS Writing**, ghim nhanh lịch học lên bảng tuần hoặc gửi nhắc giờ học qua Telegram. Hôm nay bạn muốn xếp lịch học gì trước nào? 😊',
 };
 
 const QUICK_SUGGESTIONS = [
   {
     icon: Target,
-    label: 'Tìm 2h Deep Work chiều nay',
-    prompt: 'Tìm giúp mình một khoảng trống 2 tiếng chiều nay từ 14:00 để tập trung làm việc P1',
+    label: 'Tìm 1h học Từ vựng tối nay',
+    prompt: 'Tìm giúp mình một khoảng trống 1 tiếng tối nay từ 19:30 để ôn Từ vựng SRS và luyện 12 thì',
   },
   {
     icon: Zap,
-    label: 'Hôm nay cần ưu tiên gì?',
-    prompt: 'Hôm nay mình có những việc nào quan trọng cần ưu tiên nhất?',
+    label: 'Hôm nay cần ưu tiên học gì?',
+    prompt: 'Hôm nay mình có những lịch học hoặc mục tiêu nào quan trọng cần ưu tiên nhất?',
   },
   {
     icon: Clock,
-    label: 'Xếp lịch họp sáng mai',
-    prompt: 'Xem giúp mình khoảng trống 1 tiếng sáng mai để xếp lịch họp review tiến độ',
+    label: 'Xếp lịch viết IELTS sáng mai',
+    prompt: 'Xem giúp mình khoảng trống 45 phút sáng mai để viết và chấm 1 bài IELTS Writing Task 2',
   },
   {
     icon: Coffee,
-    label: 'Nhắc lịch qua Telegram',
-    prompt: 'Gửi tóm tắt lịch trình quan trọng sang Telegram giúp mình nhé',
+    label: 'Nhắc lịch học qua Telegram',
+    prompt: 'Gửi tóm tắt lịch học quan trọng sang Telegram giúp mình nhé',
   },
 ];
 

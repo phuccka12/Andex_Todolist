@@ -15,6 +15,8 @@ export interface IUserDocument extends Document {
   };
   streak?: number;
   role: 'user' | 'admin';
+  isBlocked?: boolean;
+  blockedReason?: string;
   resetPasswordCode?: string;
   resetPasswordExpires?: Date;
   createdAt: Date;
@@ -44,6 +46,8 @@ const UserSchema = new Schema<IUserDocument>(
     },
     streak: { type: Number, default: 1 },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    isBlocked: { type: Boolean, default: false, index: true },
+    blockedReason: { type: String, default: '' },
     resetPasswordCode: { type: String, default: null },
     resetPasswordExpires: { type: Date, default: null },
   },

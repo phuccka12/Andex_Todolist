@@ -78,6 +78,11 @@ class TaskService {
       task.userId = userId as any;
     }
 
+    const timeOrDateChanged =
+      (updates.scheduled_date !== undefined && updates.scheduled_date !== (task as any).scheduled_date) ||
+      (updates.day_index !== undefined && updates.day_index !== task.day_index) ||
+      (updates.time_box !== undefined && updates.time_box?.start !== task.time_box?.start);
+
     if (updates.title !== undefined) task.title = updates.title;
     if (updates.column !== undefined) task.column = updates.column;
     if (updates.category !== undefined) task.category = updates.category;
@@ -89,6 +94,10 @@ class TaskService {
     if (updates.note !== undefined) task.note = updates.note;
     if (updates.progress_percentage !== undefined) task.progress_percentage = updates.progress_percentage;
     if (updates.definition_of_done !== undefined) task.definition_of_done = updates.definition_of_done as any;
+
+    if (timeOrDateChanged || (updates.column !== undefined && updates.column !== 'done' && (task as any).email_reminder_sent)) {
+      (task as any).email_reminder_sent = false;
+    }
 
     if (task.column === 'done') {
       task.progress_percentage = 100;

@@ -128,11 +128,18 @@ export const GlobalNotificationModal: React.FC = () => {
           </div>
         </div>
 
-        {/* Modal Content */}
-        <div className="bg-white p-3.5 rounded-2xl border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A]">
-          <p className="text-xs font-semibold text-[#0F172A] leading-relaxed whitespace-pre-wrap">
-            {dialog.message}
-          </p>
+        {/* Modal Content paired with Santa Meme Sticker */}
+        <div className="flex items-end gap-2.5">
+          <img
+            src="/images/christmas/stickers/santa-meme-notify.png"
+            alt="Santa Notification"
+            className="w-20 h-24 object-contain shrink-0 -ml-1 -mb-1 drop-shadow-md select-none pointer-events-none"
+          />
+          <div className="flex-1 bg-white p-3.5 rounded-2xl border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A]">
+            <p className="text-xs font-semibold text-[#0F172A] leading-relaxed whitespace-pre-wrap">
+              {dialog.message}
+            </p>
+          </div>
         </div>
 
         {/* Actions */}

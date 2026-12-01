@@ -13,6 +13,8 @@ import { telegramRouter } from './routes/telegram.routes';
 import { aiRouter } from './routes/ai.routes';
 import { vocabRouter } from './routes/vocab.routes';
 import { writingRouter } from './routes/writing.routes';
+import { materialsRouter } from './routes/materials.routes';
+import { adminRouter } from './routes/admin.routes';
 import { emailService } from './services/email.service';
 
 const app = express();
@@ -34,6 +36,8 @@ app.use('/api/upload', uploadRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/vocab', vocabRouter);
 app.use('/api/writing', writingRouter);
+app.use('/api/materials', materialsRouter);
+app.use('/api/admin', adminRouter);
 
 app.get('/api/health', (req, res) => {
   res.json({

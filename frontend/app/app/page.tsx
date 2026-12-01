@@ -1,16 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Clock, BookOpen, Bot, Menu, Calendar, Kanban, LayoutGrid, FolderKanban, Tag, Languages } from 'lucide-react';
+import { Clock, BookOpen, Bot, Menu, Calendar, Kanban, LayoutGrid, Languages } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
 import { BentoTrackerCards } from '@/components/BentoTrackerCards';
 import { KanbanSection } from '@/components/KanbanSection';
 import { CenterStageTimetable } from '@/components/CenterStageTimetable';
 import { CompletedTasksArchive } from '@/components/CompletedTasksArchive';
-import { ProjectsView } from '@/components/ProjectsView';
 import { ReportsView } from '@/components/ReportsView';
-import { TagsView } from '@/components/TagsView';
 import { UserProfileModal } from '@/components/UserProfileModal';
 import { BackgroundModal } from '@/components/BackgroundModal';
 import { QuickDialogs } from '@/components/QuickDialogs';
@@ -20,9 +18,23 @@ import { QuickNotesModal } from '@/components/QuickNotesModal';
 import { AIAssistantDrawer } from '@/components/AIAssistantDrawer';
 import { JournalView } from '@/components/JournalView';
 import { VocabView } from '@/components/VocabView';
+import { TensesView } from '@/components/TensesView';
 import { WritingView } from '@/components/WritingView';
+import { MaterialsLibraryView } from '@/components/MaterialsLibraryView';
+import {
+  ChristmasSnowfall,
+  ChristmasFairyLights,
+  SantaSleighFlyover,
+} from '@/components/ChristmasAtmosphere';
+import { ChristmasWorkshopModal, getTodayGiftKey } from '@/components/ChristmasWorkshopModal';
+import type { StudyMaterialItem } from '@/lib/adminApi';
 import { EmailPostcardModal } from '@/components/EmailPostcardModal';
 import { ScheduleReminderModal } from '@/components/ScheduleReminderModal';
+import {
+  useScheduleNotifier,
+  ScheduleAlertToast,
+  NotificationCenterModal,
+} from '@/components/ScheduleNotificationsCenter';
 import { TaskModal } from '@/components/TaskModal';
 import { AuthModal } from '@/components/AuthModal';
 import { SettingsModal } from '@/components/SettingsModal';
@@ -170,6 +182,38 @@ export default function WorkspaceApp() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
+  // Christmas Interactive Workshop & Sleigh Flyover
+  const [isChristmasWorkshopOpen, setIsChristmasWorkshopOpen] = useState(false);
+  const [santaFlyId, setSantaFlyId] = useState(0);
+  const [hasUnclaimedGift, setHasUnclaimedGift] = useState(true);
+
+  useEffect(() => {
+    try {
+      setHasUnclaimedGift(localStorage.getItem(getTodayGiftKey()) === null);
+    } catch {}
+  }, [isChristmasWorkshopOpen]);
+
+  // Welcome Santa sleigh flyover once shortly after entering Workspace when Noel Mode is active
+  useEffect(() => {
+    if (!isMounted || settings.christmasMode === false) return;
+    const key = 'gencoore_santa_welcomed_session';
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    const timer = setTimeout(() => {
+      setSantaFlyId((prev) => prev + 1);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [isMounted, settings.christmasMode]);
+
+  const triggerSantaFlyover = () => {
+    soundEngine.playSleighSparkle();
+    setSantaFlyId((prev) => prev + 1);
+  };
+
+  const scheduleNotifier = useScheduleNotifier(tasks, 30);
+
   // Task Modal state
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<TaskItem | null>(null);
@@ -177,6 +221,8 @@ export default function WorkspaceApp() {
   const [defaultTimeSlot, setDefaultTimeSlot] = useState('09:00');
   const [defaultScheduledDate, setDefaultScheduledDate] = useState('');
   const [defaultColumn, setDefaultColumn] = useState<'draft' | 'in_progress' | 'editing' | 'done'>('draft');
+  const [defaultTitle, setDefaultTitle] = useState('');
+  const [defaultNote, setDefaultNote] = useState('');
 
   // Load tasks from real backend MongoDB Atlas
   const loadTasks = useCallback(async () => {
@@ -403,6 +449,8 @@ export default function WorkspaceApp() {
   // Open modal to add new task
   const handleOpenNewTask = () => {
     setSelectedTaskForEdit(null);
+    setDefaultTitle('');
+    setDefaultNote('');
     setDefaultColumn('draft');
     setDefaultDayIndex(1); // Tuesday
     setDefaultTimeSlot('09:00');
@@ -412,6 +460,8 @@ export default function WorkspaceApp() {
   // Open modal from Kanban column "+ Thêm việc"
   const handleAddTaskToColumn = (column: 'draft' | 'in_progress' | 'editing' | 'done') => {
     setSelectedTaskForEdit(null);
+    setDefaultTitle('');
+    setDefaultNote('');
     setDefaultColumn(column);
     setDefaultDayIndex(1);
     setDefaultTimeSlot('09:00');
@@ -421,10 +471,33 @@ export default function WorkspaceApp() {
   // Open modal from Timetable slot click
   const handleAddSlotClick = (dayIndex: number, timeSlot: string, scheduledDate?: string) => {
     setSelectedTaskForEdit(null);
+    setDefaultTitle('');
+    setDefaultNote('');
     setDefaultColumn('draft');
     setDefaultDayIndex(dayIndex);
     setDefaultTimeSlot(timeSlot);
     setDefaultScheduledDate(scheduledDate || '');
+    setIsTaskModalOpen(true);
+  };
+
+  // Open modal from Study Material ("Đặt lịch học")
+  const handleScheduleMaterial = (material: StudyMaterialItem) => {
+    setSelectedTaskForEdit(null);
+    setDefaultTitle(`Học tài liệu: ${material.title}`);
+    setDefaultNote(
+      [
+        `Kỹ năng: ${material.skill} | Trình độ: ${material.level}`,
+        material.description ? `Mô tả: ${material.description}` : '',
+        material.fileName ? `File: ${material.fileName}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
+    setDefaultColumn('draft');
+    const jsDay = new Date().getDay();
+    setDefaultDayIndex(jsDay === 0 ? 6 : jsDay - 1);
+    setDefaultTimeSlot('19:30');
+    setDefaultScheduledDate(new Date().toISOString().split('T')[0]);
     setIsTaskModalOpen(true);
   };
 
@@ -448,20 +521,10 @@ export default function WorkspaceApp() {
   // Header dynamic titles
   const getHeaderMeta = () => {
     switch (activeTab) {
-      case 'projects':
-        return {
-          title: 'Dự Án & Nhãn',
-          subtitle: 'Điều phối dự án trọng tâm và phân loại công việc',
-        };
       case 'reports':
         return {
-          title: 'Thống Kê Năng Suất',
-          subtitle: 'Theo dõi nhịp làm việc Deep Work và tỷ lệ hoàn thành',
-        };
-      case 'tags':
-        return {
-          title: 'Dự Án & Nhãn',
-          subtitle: 'Lọc và quản lý công việc theo các nhãn phân loại',
+          title: 'Hiệu Suất Học Tập',
+          subtitle: 'Tổng hợp tiến độ Từ Vựng SRS, IELTS Writing, 12 Thì & nhịp làm việc hàng tuần',
         };
       case 'archive':
         return {
@@ -478,15 +541,25 @@ export default function WorkspaceApp() {
           title: 'Học & Review Từ Vựng',
           subtitle: 'Flashcard tiếng Anh, phát âm, ôn tập giãn cách SRS & Import tự động bằng AI',
         };
+      case 'tenses':
+        return {
+          title: 'Phòng Luyện 12 Thì Ngữ Pháp',
+          subtitle: '4 phòng học & thực hành bằng trục thời gian, so sánh cặp dễ nhầm & ghép khối 0-Token',
+        };
       case 'writing':
         return {
           title: 'IELTS Writing AI Examiner',
           subtitle: 'Chấm điểm chuẩn 4 tiêu chí, Soi X-Quang lỗi, Rewrite Lab & kết nối kho Từ Vựng cá nhân',
         };
+      case 'materials':
+        return {
+          title: 'Kho Tài Liệu Học Tập',
+          subtitle: 'Giáo trình PDF, Word, Audio luyện nghe & đề thi được đăng tải từ Admin',
+        };
       default:
         return {
-          title: 'Lịch Biểu',
-          subtitle: 'Gencoore • Không gian làm việc cá nhân',
+          title: 'Lịch Học Tiếng Anh',
+          subtitle: 'Sắp xếp ca học Từ vựng, 12 Thì, Writing IELTS & nhắc lịch tự động',
         };
     }
   };
@@ -510,13 +583,17 @@ export default function WorkspaceApp() {
         return 'bg-[#F8FAFC] text-[#0F172A]';
       case 'sage':
         return 'bg-[#F4F8F5] text-[#1B3624]';
+      case 'christmas':
+        return 'bg-gradient-to-b from-[#FFFDF7] via-[#FFF6F2] to-[#ECFDF5]/60 text-[#0F172A]';
       case 'midnight':
         return 'bg-[#090A0F] text-[#F1F5F9]';
       case 'custom':
         return '';
       case 'slate':
       default:
-        return 'bg-gradient-to-b from-[#FFFDF7] via-[#FFF9F6] to-[#FFF4F5] text-[#0F172A]';
+        return settings.christmasMode !== false
+          ? 'bg-gradient-to-br from-[#FFF5F2] via-[#FFFDF7] to-[#ECFDF5] text-[#0F172A]'
+          : 'bg-gradient-to-b from-[#FFFDF7] via-[#FFF9F6] to-[#FFF4F5] text-[#0F172A]';
     }
   };
 
@@ -538,6 +615,15 @@ export default function WorkspaceApp() {
 
   return (
     <>
+      <ChristmasSnowfall
+        enabled={settings.christmasMode !== false}
+        isDark={settings.theme === 'midnight'}
+      />
+      <ChristmasFairyLights enabled={settings.christmasMode !== false && !isChristmasWorkshopOpen} />
+      <SantaSleighFlyover
+        activeFlyId={santaFlyId}
+        onCatchSanta={() => setIsChristmasWorkshopOpen(true)}
+      />
       {/* Dynamic App Background Wallpaper or Cartoon Polka-Dot Texture */}
       {userProfile.background ? (
         <div
@@ -588,6 +674,8 @@ export default function WorkspaceApp() {
           }}
           theme={settings.theme || 'slate'}
           customTheme={settings.customTheme}
+          christmasMode={settings.christmasMode !== false}
+          onOpenChristmasWorkshop={() => setIsChristmasWorkshopOpen(true)}
         />
 
         {/* Mobile Slide-Over Sidebar Drawer */}
@@ -640,6 +728,11 @@ export default function WorkspaceApp() {
                 onCloseMobile={() => setIsMobileSidebarOpen(false)}
                 theme={settings.theme || 'slate'}
                 customTheme={settings.customTheme}
+                christmasMode={settings.christmasMode !== false}
+                onOpenChristmasWorkshop={() => {
+                  setIsMobileSidebarOpen(false);
+                  setIsChristmasWorkshopOpen(true);
+                }}
               />
             </div>
           </div>
@@ -661,11 +754,23 @@ export default function WorkspaceApp() {
               title={headerMeta.title}
               subtitle={headerMeta.subtitle}
               theme={settings.theme || 'slate'}
+              christmasMode={settings.christmasMode !== false}
+              hasUnclaimedGift={hasUnclaimedGift}
+              onOpenChristmasWorkshop={() => setIsChristmasWorkshopOpen(true)}
+              onToggleChristmasMode={() => {
+                const next = settings.christmasMode === false;
+                handleUpdateSettings({ ...settings, christmasMode: next });
+                soundEngine.playPentatonicChime(next ? 5 : 2);
+              }}
               onOpenNewTaskModal={handleOpenNewTask}
               onOpenAiDrawer={() => setIsAiOpen(true)}
               onOpenEmailModal={() => setIsEmailOpen(true)}
               onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenNotifications={() => setIsNotificationsOpen(true)}
+              onOpenNotifications={() => {
+                scheduleNotifier.markAllRead();
+                setIsNotificationsOpen(true);
+              }}
+              unreadNotificationCount={scheduleNotifier.unreadCount}
               onOpenHelp={() => setIsHelpOpen(true)}
               onOpenBackground={() => setIsBackgroundModalOpen(true)}
               profile={userProfile}
@@ -708,60 +813,13 @@ export default function WorkspaceApp() {
             />
           )}
 
-          {(activeTab === 'projects' || activeTab === 'tags') && (
-            <div className="space-y-4">
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-white border border-[#0F172A]/20 gap-1">
-                <button
-                  onClick={() => {
-                    soundEngine.playSoftClick();
-                    setActiveTab('projects');
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'projects'
-                      ? 'bg-[#E11D48] text-white font-extrabold'
-                      : 'text-[#0F172A] hover:bg-[#FFF1F2]'
-                  }`}
-                >
-                  <FolderKanban className="w-3.5 h-3.5" />
-                  <span>Dự Án</span>
-                </button>
-                <button
-                  onClick={() => {
-                    soundEngine.playSoftClick();
-                    setActiveTab('tags');
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'tags'
-                      ? 'bg-[#E11D48] text-white font-extrabold'
-                      : 'text-[#0F172A] hover:bg-[#FFF1F2]'
-                  }`}
-                >
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>Nhãn & Phân Loại</span>
-                </button>
-              </div>
-
-              {activeTab === 'projects' ? (
-                <ProjectsView
-                  tasks={tasks}
-                  onBackToTracker={() => setActiveTab('tracker')}
-                  onOpenTaskModal={handleOpenNewTask}
-                  onTaskClick={handleEditTask}
-                />
-              ) : (
-                <TagsView
-                  tasks={tasks}
-                  onTaskClick={handleEditTask}
-                  onOpenTaskModal={handleOpenNewTask}
-                />
-              )}
-            </div>
-          )}
-
           {activeTab === 'reports' && (
             <ReportsView
               tasks={tasks}
+              theme={settings.theme || 'slate'}
+              authUserId={authUser?.id}
               onBackToTracker={() => setActiveTab('tracker')}
+              onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}
 
@@ -779,6 +837,13 @@ export default function WorkspaceApp() {
             />
           )}
 
+          {activeTab === 'tenses' && (
+            <TensesView
+              theme={settings.theme || 'slate'}
+              authUserId={authUser?.id}
+            />
+          )}
+
           {activeTab === 'writing' && (
             <WritingView
               theme={settings.theme || 'slate'}
@@ -786,10 +851,21 @@ export default function WorkspaceApp() {
             />
           )}
 
+          {activeTab === 'materials' && (
+            <MaterialsLibraryView
+              theme={settings.theme || 'slate'}
+              onScheduleMaterial={handleScheduleMaterial}
+            />
+          )}
+
           {activeTab === 'tracker' && (
             <div className="flex-1 min-h-0 flex flex-col space-y-2.5">
               {/* Compact Architectural KPI Strip */}
-              <BentoTrackerCards tasks={tasks} theme={settings.theme || 'slate'} />
+              <BentoTrackerCards
+                tasks={tasks}
+                theme={settings.theme || 'slate'}
+                christmasMode={settings.christmasMode !== false}
+              />
 
               {/* Workspace Focus Switcher: Timetable dominates by default */}
               <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
@@ -887,6 +963,8 @@ export default function WorkspaceApp() {
           onClose={() => {
             setIsTaskModalOpen(false);
             setSelectedTaskForEdit(null);
+            setDefaultTitle('');
+            setDefaultNote('');
           }}
           onSave={handleSaveTask}
           onDelete={handleDeleteTask}
@@ -895,6 +973,8 @@ export default function WorkspaceApp() {
           defaultTimeSlot={defaultTimeSlot}
           defaultColumn={defaultColumn}
           defaultScheduledDate={defaultScheduledDate}
+          defaultTitle={defaultTitle}
+          defaultNote={defaultNote}
         />
 
         {/* Pomodoro Focus Modal */}
@@ -926,16 +1006,57 @@ export default function WorkspaceApp() {
           onSaveProfile={handleSaveProfile}
         />
 
-        {/* Quick Header Dialogs (Notifications, Help) */}
+        {/* Quick Header Dialogs (Help) */}
         <QuickDialogs
           settingsOpen={false}
-          notificationsOpen={isNotificationsOpen}
+          notificationsOpen={false}
           helpOpen={isHelpOpen}
           onCloseAll={() => {
             setIsNotificationsOpen(false);
             setIsHelpOpen(false);
           }}
           onResetSeedData={handleResetSeedData}
+        />
+
+        {/* Real-Time Study Schedule Notifications Center */}
+        <NotificationCenterModal
+          isOpen={isNotificationsOpen}
+          onClose={() => setIsNotificationsOpen(false)}
+          tasks={tasks}
+          notifications={scheduleNotifier.notifications}
+          browserPermission={scheduleNotifier.browserPermission}
+          onRequestPermission={scheduleNotifier.requestBrowserPermission}
+          onTestNotification={scheduleNotifier.triggerTestNotification}
+          onOpenEmailReminderSettings={() => setIsScheduleReminderOpen(true)}
+        />
+
+        {/* Floating Live Schedule Alert Toast */}
+        <ScheduleAlertToast
+          toast={scheduleNotifier.activeToast}
+          onDismiss={scheduleNotifier.dismissToast}
+          onOpenSchedule={() => setActiveTab('tracker')}
+        />
+
+        {/* Christmas Study Tree & Santa Gift Workshop */}
+        <ChristmasWorkshopModal
+          isOpen={isChristmasWorkshopOpen}
+          onClose={() => setIsChristmasWorkshopOpen(false)}
+          tasks={tasks}
+          userName={authUser?.name || userProfile.name || 'bạn'}
+          userAvatar={userProfile.avatar || authUser?.avatar}
+          streak={authUser?.streak || 1}
+          onTriggerSantaFly={triggerSantaFlyover}
+          onScheduleChristmasStudy={() => {
+            setSelectedTaskForEdit(null);
+            setDefaultTitle('Ôn tập Bộ Từ Vựng Quà Giáng Sinh 🎄');
+            setDefaultNote('Ôn từ vựng nhận được từ Ông Già Noel hôm nay & luyện đặt câu ví dụ.');
+            setDefaultColumn('draft');
+            const jsDay = new Date().getDay();
+            setDefaultDayIndex(jsDay === 0 ? 6 : jsDay - 1);
+            setDefaultTimeSlot('20:00');
+            setDefaultScheduledDate(new Date().toISOString().split('T')[0]);
+            setIsTaskModalOpen(true);
+          }}
         />
 
         {/* Advanced Full Settings Modal */}

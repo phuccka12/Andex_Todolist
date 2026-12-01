@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Clock,
-  FolderKanban,
   BarChart3,
   Flame,
   Target,
@@ -14,11 +13,14 @@ import {
   Settings,
   Languages,
   PenTool,
+  GraduationCap,
+  FolderOpen,
 } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import { UserProfileData } from '../lib/types';
 import { AuthUser } from '../lib/authService';
 import { AppTheme, CustomThemeConfig } from '../lib/settingsStorage';
+import { SantaHatBadge } from './ChristmasAtmosphere';
 
 interface SidebarProps {
   activeTab: string;
@@ -39,6 +41,8 @@ interface SidebarProps {
   className?: string;
   theme?: AppTheme;
   customTheme?: CustomThemeConfig;
+  christmasMode?: boolean;
+  onOpenChristmasWorkshop?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -58,10 +62,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   className = '',
   theme = 'slate',
   customTheme,
+  christmasMode = true,
+  onOpenChristmasWorkshop,
 }) => {
   const isCustom = theme === 'custom';
   const customIsDark = customTheme?.isDark ?? true;
-  const isDark = isCustom ? customIsDark : theme === 'midnight';
+  const isDark = isCustom ? customIsDark : theme === 'midnight' || theme === 'christmas';
 
   const getThemeStyles = () => {
     if (isCustom && customTheme) {
@@ -147,6 +153,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           borderSeparator: 'border-white/[0.08]',
           toggleBtn: 'text-slate-400 hover:text-white hover:bg-white/[0.08]',
         };
+      case 'christmas':
+        return {
+          aside: 'bg-[#14532D] border-r-2 border-[#0F172A] text-white',
+          asideStyle: {},
+          sectionTitle: 'text-[#FDE047] font-black',
+          btnDefault: 'text-emerald-50/90 hover:bg-white/10 hover:text-white font-bold',
+          btnActive: 'bg-[#E11D48] text-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] font-black',
+          btnActiveStyle: {},
+          iconActive: 'text-white',
+          iconDefault: 'text-emerald-200',
+          badgeNew: 'bg-[#FEF08A] text-[#0F172A] border border-[#0F172A]',
+          borderSeparator: 'border-emerald-300/20',
+          toggleBtn: 'text-white bg-white/10 hover:bg-white/20 border-2 border-white/20',
+        };
       case 'slate':
       default:
         return {
@@ -176,8 +196,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (onToggleCollapse) onToggleCollapse();
   };
 
-  const isProjectsGroup = activeTab === 'projects' || activeTab === 'tags';
-
   return (
     <aside
       style={themeStyles.asideStyle}
@@ -196,7 +214,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="flex flex-col items-start group min-w-0"
               title="Về trang giới thiệu Genncore"
             >
-              <div className="px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] group-hover:shadow-[1px_1px_0px_#0F172A] group-hover:translate-x-[1px] group-hover:translate-y-[1px] transition-all">
+              <div className="relative px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] group-hover:shadow-[1px_1px_0px_#0F172A] group-hover:translate-x-[1px] group-hover:translate-y-[1px] transition-all">
+                {christmasMode && <SantaHatBadge className="absolute -top-3 -right-2.5 rotate-12" />}
                 <img
                   src="/images/logo-wordmark.png"
                   alt="Genncore"
@@ -218,12 +237,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Link
               href="/"
               title="Genncore Workspace"
-              className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center p-1.5 shrink-0 hover:scale-105 transition-transform ${
+              className={`relative w-10 h-10 rounded-xl border-2 flex items-center justify-center p-1.5 shrink-0 hover:scale-105 transition-transform ${
                 isDark
                   ? 'bg-white/[0.08] border-white/15'
                   : 'bg-white border-[#0F172A] shadow-[2px_2px_0px_#0F172A]'
               }`}
             >
+              {christmasMode && <SantaHatBadge className="absolute -top-2.5 -right-2 rotate-12" />}
               <img
                 src="/images/logo-mark.png"
                 alt="G"
@@ -277,6 +297,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
 
             <button
+              onClick={() => setActiveTab('tenses')}
+              style={activeTab === 'tenses' ? themeStyles.btnActiveStyle : undefined}
+              className={`w-full flex items-center ${
+                isCollapsed ? 'justify-center p-2.5 rounded-xl' : 'gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-left'
+              } transition-all cursor-pointer ${
+                activeTab === 'tenses' ? themeStyles.btnActive : themeStyles.btnDefault
+              }`}
+              title="Phòng Học & Thực Hành 12 Thì Tiếng Anh (0-Token)"
+            >
+              <GraduationCap className={`w-4 h-4 shrink-0 ${activeTab === 'tenses' ? themeStyles.iconActive : themeStyles.iconDefault}`} />
+              {!isCollapsed && <span>12 Thì</span>}
+            </button>
+
+            <button
               onClick={() => setActiveTab('writing')}
               style={activeTab === 'writing' ? themeStyles.btnActiveStyle : undefined}
               className={`w-full flex items-center ${
@@ -304,20 +338,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
 
             <button
-              onClick={() => setActiveTab('projects')}
-              style={isProjectsGroup ? themeStyles.btnActiveStyle : undefined}
-              className={`w-full flex items-center ${
-                isCollapsed ? 'justify-center p-2.5 rounded-xl' : 'gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-left'
-              } transition-all cursor-pointer ${
-                isProjectsGroup ? themeStyles.btnActive : themeStyles.btnDefault
-              }`}
-              title="Dự Án & Nhãn"
-            >
-              <FolderKanban className={`w-4 h-4 shrink-0 ${isProjectsGroup ? themeStyles.iconActive : themeStyles.iconDefault}`} />
-              {!isCollapsed && <span>Dự Án & Nhãn</span>}
-            </button>
-
-            <button
               onClick={() => setActiveTab('reports')}
               style={activeTab === 'reports' ? themeStyles.btnActiveStyle : undefined}
               className={`w-full flex items-center ${
@@ -325,10 +345,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
               } transition-all cursor-pointer ${
                 activeTab === 'reports' ? themeStyles.btnActive : themeStyles.btnDefault
               }`}
-              title="Báo Cáo Năng Suất"
+              title="Hiệu Suất Học Tập & Năng Suất"
             >
               <BarChart3 className={`w-4 h-4 shrink-0 ${activeTab === 'reports' ? themeStyles.iconActive : themeStyles.iconDefault}`} />
-              {!isCollapsed && <span>Thống Kê</span>}
+              {!isCollapsed && <span>Hiệu Suất</span>}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('materials')}
+              style={activeTab === 'materials' ? themeStyles.btnActiveStyle : undefined}
+              className={`w-full flex items-center ${
+                isCollapsed ? 'justify-center p-2.5 rounded-xl' : 'gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-left'
+              } transition-all cursor-pointer ${
+                activeTab === 'materials' ? themeStyles.btnActive : themeStyles.btnDefault
+              }`}
+              title="Kho Tài Liệu Học Tập (PDF, Audio, Đề thi)"
+            >
+              <FolderOpen className={`w-4 h-4 shrink-0 ${activeTab === 'materials' ? themeStyles.iconActive : themeStyles.iconDefault}`} />
+              {!isCollapsed && <span>Tài Liệu</span>}
             </button>
 
             <button
@@ -419,8 +453,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Bottom Area: Settings + Account */}
+      {/* Bottom Area: Santa Companion Card + Settings + Account */}
       <div className="space-y-2 pt-3">
+        {christmasMode && onOpenChristmasWorkshop && (
+          !isCollapsed ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playSoftClick();
+                onOpenChristmasWorkshop();
+              }}
+              className="relative overflow-hidden w-full p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all cursor-pointer group bg-gradient-to-br from-[#14532D] via-[#166534] to-[#991B1B] border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#0F172A] text-white"
+              title="Mở Góc Cây Thông, Sticker & Xuất Thiệp Giáng Sinh"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute top-1 right-2 text-[10px] text-[#FDE047] opacity-80"
+              >
+                ✦ ❄
+              </span>
+              <div className="w-10 h-11 rounded-xl bg-[#FFFDF7] border-2 border-[#FDE047] p-1 shrink-0 overflow-hidden christmas-bob flex items-center justify-center">
+                <img
+                  src="/images/christmas/stickers/tree-playful.png"
+                  alt="Cây Thông Noel"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-black leading-tight truncate text-[#FEF9C3]">
+                  Cây Thông & Thiệp Noel
+                </p>
+                <p className="text-[10px] font-semibold truncate text-emerald-100 mt-0.5">
+                  Sticker • Quà mỗi ngày ✨
+                </p>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playSoftClick();
+                onOpenChristmasWorkshop();
+              }}
+              className="w-full p-1.5 rounded-xl bg-[#FFFDF7] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+              title="Trang Trí Cây Thông & Mở Quà Giáng Sinh"
+            >
+              <img
+                src="/images/christmas/stickers/santa-face.png"
+                alt="Santa"
+                className="w-7 h-7 object-contain"
+              />
+            </button>
+          )
+        )}
+
         <div className={`pt-2.5 border-t-2 ${themeStyles.borderSeparator}`}>
           <button
             onClick={() => {

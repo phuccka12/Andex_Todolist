@@ -9,6 +9,16 @@ export const authRouter = Router();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'cbp_atelier_jwt_secret_super_secure_key_2026';
 
+const isConfiguredAdminEmail = (email: string): boolean => {
+  const raw = process.env.ADMIN_EMAIL || '';
+  if (!raw.trim()) return false;
+  const allowed = raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+};
+
 const serializeUser = (doc: any) => {
   if (!doc) return null;
   const { _id, __v, password, ...rest } = doc;
@@ -56,7 +66,7 @@ authRouter.post('/register', async (req, res) => {
       avatar: '',
       title: 'Gencoore Member',
       bio: 'Ready to master focus and time in Gencoore.',
-      role: 'user',
+      role: isConfiguredAdminEmail(cleanEmail) ? 'admin' : 'user',
     });
 
     const token = jwt.sign(
@@ -101,12 +111,26 @@ authRouter.post('/login', async (req, res) => {
       });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: user.blockedReason
+          ? `Tài khoản đã bị khóa: ${user.blockedReason}`
+          : 'Tài khoản của bạn đang bị tạm khóa bởi Quản trị viên.',
+      });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
         message: 'Mật khẩu không chính xác. Vui lòng thử lại.',
       });
+    }
+
+    if (isConfiguredAdminEmail(user.email) && user.role !== 'admin') {
+      user.role = 'admin';
+      await UserModel.updateOne({ _id: user._id }, { $set: { role: 'admin' } });
     }
 
     const token = jwt.sign(
@@ -366,6 +390,11 @@ authRouter.post('/reset-password', async (req, res) => {
     await user.save();
 
     // Auto-generate fresh login token for seamless UX
+    if (isConfiguredAdminEmail(user.email) && user.role !== 'admin') {
+      user.role = 'admin';
+      await UserModel.updateOne({ _id: user._id }, { $set: { role: 'admin' } });
+    }
+
     const token = jwt.sign(
       { id: user._id.toString(), email: user.email, role: user.role },
       JWT_SECRET,

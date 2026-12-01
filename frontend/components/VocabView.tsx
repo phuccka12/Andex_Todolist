@@ -41,6 +41,7 @@ import {
   Star,
   FolderOpen,
   ArrowRight,
+  MoreHorizontal,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import * as XLSX from 'xlsx';
@@ -74,6 +75,7 @@ import {
   TutorChatMessage,
   parseStructuredVocabLines,
   parseVocabRowsMatrix,
+  parseExcelWorkbookToVocabDrafts,
   speakEnglishWord,
 } from '../lib/vocabApi';
 
@@ -113,6 +115,7 @@ export const VocabView: React.FC<VocabViewProps> = ({ theme = 'slate', authUserI
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(12);
   const [isAutoTagging, setIsAutoTagging] = useState(false);
+  const [isMoreActionsOpen, setIsMoreActionsOpen] = useState(false);
 
   // Single Flashcard Deck state (in Learn Deck mode)
   const [deckIndex, setDeckIndex] = useState(0);
@@ -1476,12 +1479,12 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
 
     soundEngine.playSoftClick();
     await clearAllVocab(authUserId);
-    setWords([]);
     setSelectedTopic('all');
     setSearchQuery('');
     setIsStudyPopupOpen(false);
     setMode('learn');
-    notify.success('Đã xóa toàn bộ dữ liệu từ vựng.');
+    await loadWords();
+    notify.success('Đã xóa toàn bộ từ vựng cá nhân (giữ nguyên kho chung hệ thống).');
   };
 
   // Auto-Import Handlers
@@ -1528,31 +1531,45 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      notify.warning('File quá lớn (tối đa 4MB). Vui lòng chia nhỏ danh sách từ.');
+    if (file.size > 10 * 1024 * 1024) {
+      notify.warning('File quá lớn (tối đa 10MB). Vui lòng chia nhỏ danh sách từ.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
     try {
       const lowerName = file.name.toLowerCase();
-      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
-        const buffer = await file.arrayBuffer();
-        const workbook = XLSX.read(buffer, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[firstSheetName];
-        const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
-        const structured = parseVocabRowsMatrix(rows, importTopic);
-        if (structured && structured.length > 0) {
+      if (lowerName.endsWith('.json')) {
+        const rawJson = JSON.parse(await file.text());
+        const arr = Array.isArray(rawJson) ? rawJson : Array.isArray(rawJson?.words) ? rawJson.words : [];
+        const drafts: ExtractedVocabDraft[] = arr
+          .map((item: any) => ({
+            word: String(item.word || item.term || '').trim(),
+            meaning: String(item.meaning || item.definition || '').trim(),
+            phonetic: String(item.phonetic || item.ipa || '').trim(),
+            partOfSpeech: String(item.partOfSpeech || item.pos || '').trim(),
+            example: String(item.example || '').trim(),
+            exampleTranslation: String(item.exampleTranslation || '').trim(),
+            topic: String(item.topic || (importTopic !== 'Tự động' ? importTopic : 'Chung')).trim(),
+            selected: true,
+          }))
+          .filter((d: ExtractedVocabDraft) => d.word && d.meaning);
+        if (drafts.length > 0) {
           soundEngine.playPentatonicChime(3);
-          setExtractedDrafts(structured);
+          setExtractedDrafts(drafts);
           return;
         }
-        // Fallback: single-column Excel list -> send words to AI extraction
-        const rawWords = rows
-          .map((r) => (Array.isArray(r) ? String(r[0] ?? '').trim() : ''))
-          .filter((w) => w && !/^(word|term|tu|từ|english)$/i.test(w))
-          .join('\n');
-        if (rawWords) {
+      }
+
+      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+        const buffer = await file.arrayBuffer();
+        const { drafts, rawFallbackWords } = parseExcelWorkbookToVocabDrafts(XLSX, buffer, importTopic);
+        if (drafts.length > 0) {
+          soundEngine.playPentatonicChime(3);
+          setExtractedDrafts(drafts);
+          return;
+        }
+        if (rawFallbackWords.length > 0) {
+          const rawWords = rawFallbackWords.join('\n');
           setImportText(rawWords);
           setImportTab('text');
           await handleRunAutoExtract(rawWords);
@@ -1794,8 +1811,8 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
           </button>
         </div>
 
-        {/* Actions Cluster: clear visual hierarchy (primary CTA stands out, secondary buttons quiet) */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Actions Cluster: 1 primary CTA, quiet secondary actions, overflow utility menu */}
+        <div className="flex items-center gap-2 flex-wrap relative">
           <button
             type="button"
             onClick={() => {
@@ -1805,12 +1822,24 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
             className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
               isDark
                 ? 'bg-amber-500/15 border-amber-400/30 text-amber-300 hover:bg-amber-500/25'
-                : 'bg-[#FEF9C3] border-[#0F172A]/25 hover:border-[#0F172A] text-[#0F172A] hover:bg-[#FEF08A]'
+                : 'bg-[#FFFBEB] border-[#0F172A]/20 hover:border-[#0F172A] text-[#0F172A] hover:bg-[#FEF9C3]'
             }`}
             title="Tra từ điển, Modal Verbs, Idioms (IDM) & Phrasal Verbs"
           >
             <BookMarked className="w-3.5 h-3.5 text-[#E11D48]" />
             <span>Từ Điển</span>
+          </button>
+
+          <button
+            onClick={openAddWordModal}
+            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
+              isDark
+                ? surfaceCls
+                : 'bg-white hover:bg-[#FFF1F2] text-[#0F172A] border border-[#0F172A]/20 hover:border-[#0F172A]'
+            }`}
+          >
+            <Plus className="w-3.5 h-3.5 text-[#E11D48]" />
+            <span>Thêm Từ</span>
           </button>
 
           <button
@@ -1821,32 +1850,64 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
             <span>Import Tự Động</span>
           </button>
 
-          <button
-            onClick={openAddWordModal}
-            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
-              isDark
-                ? surfaceCls
-                : 'bg-white hover:bg-[#FFF1F2] text-[#0F172A] border border-[#0F172A]/25 hover:border-[#0F172A]'
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5 text-[#E11D48]" />
-            <span>Thêm Từ</span>
-          </button>
+          {(words.length > 0 || uncategorizedCount > 0) && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsMoreActionsOpen((v) => !v)}
+                className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
+                  isDark
+                    ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                    : 'bg-white border-[#0F172A]/20 text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                }`}
+                title="Thao tác khác (Tự chia Tag, Xóa tất cả)"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
 
-          {words.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClearAllWords}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
-                isDark
-                  ? 'bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20'
-                  : 'bg-white hover:bg-[#FFE4E6] border border-[#E11D48]/25 hover:border-[#E11D48] text-[#E11D48]'
-              }`}
-              title="Xóa toàn bộ dữ liệu từ vựng"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Xóa tất cả</span>
-            </button>
+              {isMoreActionsOpen && (
+                <div
+                  className={`absolute right-0 top-full mt-1.5 w-52 rounded-2xl p-1.5 space-y-1 z-50 ${
+                    isDark
+                      ? 'bg-[#181C28] border border-white/15 shadow-xl text-slate-100'
+                      : 'bg-white border-2 border-[#0F172A] shadow-[4px_4px_0px_#0F172A] text-[#0F172A]'
+                  }`}
+                >
+                  {uncategorizedCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={isAutoTagging}
+                      onClick={() => {
+                        setIsMoreActionsOpen(false);
+                        handleAutoTagAll();
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${
+                        isDark ? 'hover:bg-white/10 text-emerald-300' : 'hover:bg-[#DCFCE7] text-[#15803D]'
+                      }`}
+                    >
+                      {isAutoTagging ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                      <span>Tự chia Tag ({uncategorizedCount})</span>
+                    </button>
+                  )}
+
+                  {words.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreActionsOpen(false);
+                        handleClearAllWords();
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${
+                        isDark ? 'hover:bg-rose-500/15 text-rose-300' : 'hover:bg-[#FFE4E6] text-[#E11D48]'
+                      }`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa toàn bộ kho từ</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -1947,27 +2008,27 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                   )}
                 </div>
 
-                {/* Big Centered Study Popup Trigger */}
+                {/* Quiet Study Popup Trigger */}
                 <button
                   type="button"
                   disabled={words.length === 0}
                   onClick={() => openStudyPopupAt()}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                     isDark
                       ? 'bg-[#1DB954]/15 border border-[#1DB954]/35 text-[#1DB954] hover:bg-[#1DB954]/25'
-                      : 'bg-[#FEF9C3] hover:bg-[#FDE047] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                      : 'bg-[#FFFDF7] hover:bg-[#FEF9C3] border border-[#0F172A]/20 text-[#0F172A]'
                   }`}
                   title="Mở cửa sổ học lật thẻ lớn ở giữa màn hình"
                 >
                   <Maximize2 className="w-3.5 h-3.5 text-[#E11D48]" />
-                  <span>Học Thẻ Lớn (Popup)</span>
+                  <span>Học Thẻ Lớn</span>
                 </button>
               </div>
             ) : (
-            /* Row 1 (Saved mode): Search + Status + POS + Sort + Study Popup CTA */
+            /* Saved mode: Single compact filter row (includes Topic select instead of separate pill bar) */
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-                <div className="relative flex-1 min-w-[180px] max-w-xs">
+                <div className="relative flex-1 min-w-[170px] max-w-xs">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -1991,6 +2052,27 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                     </button>
                   )}
                 </div>
+
+                {/* Topic Dropdown in Saved mode */}
+                {(topTopics.length > 0 || extraTopics.length > 0) && (
+                  <select
+                    value={selectedTopic}
+                    onChange={(e) => setSelectedTopic(e.target.value)}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold outline-none cursor-pointer max-w-[170px] ${
+                      isDark
+                        ? 'bg-[#181C28] border border-white/10 text-slate-200'
+                        : 'bg-[#FFFDF7] border border-[#0F172A]/20 text-[#0F172A] focus:border-[#0F172A] focus:outline-none'
+                    }`}
+                    title="Lọc theo chủ đề"
+                  >
+                    <option value="all">Mọi chủ đề</option>
+                    {[...topTopics, ...extraTopics].map((tp) => (
+                      <option key={tp} value={tp}>
+                        {tp} ({topicCounts[tp] || 0})
+                      </option>
+                    ))}
+                  </select>
+                )}
 
                 {/* SRS Status Filter */}
                 <div className="flex items-center gap-1">
@@ -2062,7 +2144,7 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer ${
                       isDark
                         ? 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-                        : 'bg-white hover:bg-[#FFF1F2] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                        : 'bg-white hover:bg-[#FFF1F2] border border-[#0F172A]/25 text-[#0F172A]'
                     }`}
                     title="Đặt lại tất cả bộ lọc"
                   >
@@ -2072,218 +2154,45 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                 )}
               </div>
 
-              {/* Big Centered Study Popup Trigger */}
               <button
                 type="button"
                 disabled={filteredWords.length === 0}
                 onClick={() => openStudyPopupAt((safePage - 1) * pageSize)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   isDark
                     ? 'bg-[#1DB954]/15 border border-[#1DB954]/35 text-[#1DB954] hover:bg-[#1DB954]/25'
-                    : 'bg-[#FEF9C3] hover:bg-[#FDE047] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                    : 'bg-[#FFFDF7] hover:bg-[#FEF9C3] border border-[#0F172A]/20 text-[#0F172A]'
                 }`}
                 title="Mở cửa sổ học lật thẻ lớn ở giữa màn hình"
               >
                 <Maximize2 className="w-3.5 h-3.5 text-[#E11D48]" />
-                <span>Học Thẻ Lớn (Popup)</span>
+                <span>Học Thẻ Lớn</span>
               </button>
             </div>
             )}
-
-            {/* Row 2: Single-line Smart Topic Pills (scrollable horizontally with soft edge) + Overflow Popover */}
-            <div className="flex items-center gap-1.5 min-w-0">
-              <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-0.5 pr-3">
-                <button
-                  onClick={() => {
-                    setSelectedTopic('all');
-                    setIsMoreTopicsOpen(false);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all shrink-0 cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                    selectedTopic === 'all'
-                      ? isDark
-                        ? 'bg-[#1DB954] text-[#090A0F]'
-                        : 'bg-[#E11D48] text-white border border-[#0F172A]'
-                      : isDark
-                      ? 'bg-white/5 text-slate-400 hover:text-white'
-                      : 'bg-[#FFFDF7] border border-[#0F172A]/20 text-[#0F172A] hover:bg-[#FFF1F2]'
-                  }`}
-                >
-                  <span>Tất cả</span>
-                  <span className="opacity-80 text-[10px]">({words.length})</span>
-                </button>
-
-                {topTopics.map((tp) => (
-                  <button
-                    key={tp}
-                    title={`${tp} (${topicCounts[tp] || 0})`}
-                    onClick={() => openTopicPopup(tp)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 max-w-[185px] whitespace-nowrap ${
-                      selectedTopic === tp
-                        ? isDark
-                          ? 'bg-[#1DB954] text-[#090A0F] border border-[#1DB954]'
-                          : 'bg-[#E11D48] text-white border border-[#0F172A] font-black'
-                        : isDark
-                        ? 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-                        : 'bg-[#FFFDF7] border border-[#0F172A]/20 text-[#0F172A] hover:bg-[#FEF9C3]'
-                    }`}
-                  >
-                    <span className="truncate">{tp}</span>
-                    <span className="opacity-75 text-[10px] shrink-0">({topicCounts[tp] || 0})</span>
-                  </button>
-                ))}
-
-                {/* If user picked a topic from extraTopics, show it visibly as an active chip */}
-                {selectedTopic !== 'all' && extraTopics.includes(selectedTopic) && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTopic('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 cursor-pointer flex items-center gap-1 max-w-[185px] whitespace-nowrap ${
-                      isDark
-                        ? 'bg-[#1DB954] text-[#090A0F]'
-                        : 'bg-[#E11D48] text-white border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A]'
-                    }`}
-                    title="Bấm để bỏ lọc chủ đề này"
-                  >
-                    <span className="truncate">{selectedTopic}</span>
-                    <span className="opacity-80 text-[10px] shrink-0">({topicCounts[selectedTopic] || 0})</span>
-                    <X className="w-3 h-3 ml-0.5 shrink-0" />
-                  </button>
-                )}
-              </div>
-
-              {extraTopics.length > 0 && (
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreTopicsOpen((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors shrink-0 cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                      isDark
-                        ? 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-                        : 'bg-[#FEF9C3] hover:bg-[#FDE047] border border-[#0F172A] text-[#0F172A]'
-                    }`}
-                  >
-                    <span>+{extraTopics.length} chủ đề</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-
-                  {isMoreTopicsOpen && (
-                    <div
-                      className={`absolute right-0 top-full mt-1.5 w-64 rounded-2xl p-2.5 space-y-2 z-40 ${
-                        isDark
-                          ? 'bg-[#181C28] border border-white/15 shadow-xl text-white'
-                          : 'bg-[#FFFDF7] border-2 border-[#0F172A] shadow-[6px_6px_0px_#0F172A] text-[#0F172A]'
-                      }`}
-                    >
-                      <input
-                        type="text"
-                        value={topicSearchQuery}
-                        onChange={(e) => setTopicSearchQuery(e.target.value)}
-                        placeholder="Tìm chủ đề..."
-                        className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold outline-none ${
-                          isDark
-                            ? 'bg-[#12151E] border border-white/10 text-white placeholder:text-slate-500'
-                            : 'bg-white border-2 border-[#0F172A] text-[#0F172A] focus:bg-[#FFF1F2] focus:outline-none'
-                        }`}
-                      />
-                      <div className="max-h-48 overflow-y-auto space-y-1">
-                        {filteredExtraTopics.length === 0 ? (
-                          <p className="text-[11px] text-slate-400 text-center py-2">Không thấy chủ đề phù hợp</p>
-                        ) : (
-                          filteredExtraTopics.map((tp) => (
-                            <button
-                              key={tp}
-                              type="button"
-                              onClick={() => openTopicPopup(tp)}
-                              className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-bold flex items-center justify-between cursor-pointer ${
-                                selectedTopic === tp
-                                  ? isDark
-                                    ? 'bg-[#1DB954] text-[#090A0F]'
-                                    : 'bg-[#E11D48] text-white border border-[#0F172A]'
-                                  : isDark
-                                  ? 'hover:bg-white/10 text-slate-200'
-                                  : 'hover:bg-[#FFF1F2] text-[#0F172A]'
-                              }`}
-                            >
-                              <span className="truncate">{tp}</span>
-                              <span className="text-[10px] opacity-75 shrink-0 ml-2">
-                                {topicCounts[tp] || 0}
-                              </span>
-                            </button>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {uncategorizedCount > 0 && (
-                <button
-                  type="button"
-                  disabled={isAutoTagging}
-                  onClick={handleAutoTagAll}
-                  title="Tự động phân loại các từ đang ở mục Chung / Tự động sang chủ đề chuẩn"
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors shrink-0 cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                    isDark
-                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25'
-                      : 'bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A]'
-                  } disabled:opacity-50`}
-                >
-                  {isAutoTagging ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Wand2 className="w-3 h-3" />
-                  )}
-                  <span>Tự chia Tag ({uncategorizedCount})</span>
-                </button>
-              )}
-            </div>
           </div>
 
-          {/* Sub-header Bar: Section context (Left) + Compact Progress Stats Pills (Right) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          {/* Sub-header Bar: Calm inline context + inline summary instead of redundant badge boxes */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <p className="text-xs font-bold text-slate-500">
               {mode === 'learn' ? (
                 <>
                   Chọn một <strong className={isDark ? 'text-white' : 'text-[#0F172A]'}>chủ đề</strong> để mở popup từ vựng ({filteredTopicDecks.length}/{topicDecks.length} chủ đề)
                 </>
               ) : (
-                <>
-                  Từ đã đánh dấu sao ({filteredWords.length} từ)
-                </>
+                <>Từ đã đánh dấu sao ({filteredWords.length} từ)</>
               )}
             </p>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div
-                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border whitespace-nowrap ${
-                  isDark ? 'bg-[#12151E] border-white/[0.08] text-slate-200' : 'bg-white border-[#0F172A]/20 text-[#0F172A]'
-                }`}
-              >
-                <BookOpen className="w-3 h-3 text-[#E11D48]" />
-                <span>{words.length} từ trong kho</span>
-              </div>
-              <div
-                className={`px-2.5 py-0.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap ${
-                  dueWords.length > 0
-                    ? isDark
-                      ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                      : 'bg-[#FFE4E6] border-[#E11D48]/35 text-[#E11D48]'
-                    : isDark
-                    ? 'bg-[#12151E] border-white/[0.08] text-slate-200'
-                    : 'bg-white border-[#0F172A]/20 text-[#0F172A]'
-                }`}
-              >
-                <Brain className="w-3 h-3 text-[#E11D48]" />
-                <span>{dueWords.length} cần Review</span>
-              </div>
-              <div
-                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border whitespace-nowrap ${
-                  isDark ? 'bg-[#12151E] border-white/[0.08] text-slate-200' : 'bg-white border-[#0F172A]/20 text-[#0F172A]'
-                }`}
-              >
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>{masteredCount} nhớ vững</span>
-              </div>
+            <div className={`flex items-center gap-2 text-[11.5px] font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span>{words.length} từ</span>
+              <span>•</span>
+              <span className={dueWords.length > 0 ? 'text-[#E11D48] font-black' : ''}>
+                {dueWords.length} cần Review
+              </span>
+              <span>•</span>
+              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                {masteredCount} nhớ vững
+              </span>
             </div>
           </div>
 
@@ -2729,32 +2638,36 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         >
                           <Maximize2 className="w-3 h-3" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditWordModal(item);
-                          }}
-                          className={`p-1 rounded-lg cursor-pointer ${
-                            isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-[#DBEAFE] hover:text-[#1D4ED8]'
-                          }`}
-                          title="Chỉnh sửa"
-                        >
-                          <Edit3 className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteWord(item.id);
-                          }}
-                          className={`p-1 rounded-lg cursor-pointer ${
-                            isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-[#FFE4E6] hover:text-[#E11D48]'
-                          }`}
-                          title="Xóa từ"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
+                        {!item.isShared && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditWordModal(item);
+                              }}
+                              className={`p-1 rounded-lg cursor-pointer ${
+                                isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-[#DBEAFE] hover:text-[#1D4ED8]'
+                              }`}
+                              title="Chỉnh sửa"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteWord(item.id);
+                              }}
+                              className={`p-1 rounded-lg cursor-pointer ${
+                                isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-[#FFE4E6] hover:text-[#E11D48]'
+                              }`}
+                              title="Xóa từ"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -5017,34 +4930,36 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.cls}`}>
                               {badge.label}
                             </span>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openEditWordModal(item);
-                                }}
-                                className={`p-1 rounded-lg cursor-pointer ${
-                                  isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-[#FEF9C3] hover:text-[#0F172A]'
-                                }`}
-                                title="Sửa"
-                              >
-                                <Edit3 className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteWord(item.id);
-                                }}
-                                className={`p-1 rounded-lg cursor-pointer ${
-                                  isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-[#FFE4E6] hover:text-[#E11D48]'
-                                }`}
-                                title="Xóa"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
+                            {!item.isShared && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEditWordModal(item);
+                                  }}
+                                  className={`p-1 rounded-lg cursor-pointer ${
+                                    isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-[#FEF9C3] hover:text-[#0F172A]'
+                                  }`}
+                                  title="Sửa"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteWord(item.id);
+                                  }}
+                                  className={`p-1 rounded-lg cursor-pointer ${
+                                    isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-[#FFE4E6] hover:text-[#E11D48]'
+                                  }`}
+                                  title="Xóa"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
