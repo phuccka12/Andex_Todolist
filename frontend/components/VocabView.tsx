@@ -454,76 +454,121 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
   const getTopicDeckStyle = (topicName: string) => {
     const palettes = [
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
+        // 0: Rose (Advertising, Communication, Emotion)
+        lightCard: 'bg-gradient-to-br from-rose-50/85 via-white to-white border border-rose-200/80 hover:border-rose-400 hover:shadow-md',
         darkCard: 'bg-gradient-to-br from-rose-950/60 via-[#12151E] to-rose-900/20 border border-rose-500/25 hover:border-rose-400/60',
-        icon: isDark ? 'bg-rose-500/20 text-rose-300' : 'bg-[#FFE4E6] text-[#E11D48] border border-[#E11D48]/30',
-        bar: isDark ? 'bg-rose-400' : 'bg-[#E11D48]',
-        link: isDark ? 'text-rose-300' : 'text-[#E11D48]',
+        topBar: 'bg-rose-500',
+        icon: isDark ? 'bg-rose-500/20 text-rose-200' : 'bg-rose-100/90 text-rose-700',
+        pill: isDark ? 'bg-rose-500/15 text-rose-200' : 'bg-rose-100/80 text-rose-700',
+        bar: isDark ? 'bg-rose-400' : 'bg-rose-500',
+        btn: isDark ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200' : 'bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
+        // 1: Sky (Technology, IT, Science)
+        lightCard: 'bg-gradient-to-br from-sky-50/85 via-white to-white border border-sky-200/80 hover:border-sky-400 hover:shadow-md',
         darkCard: 'bg-gradient-to-br from-sky-950/60 via-[#12151E] to-sky-900/20 border border-sky-500/25 hover:border-sky-400/60',
-        icon: isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-[#DBEAFE] text-[#1D4ED8] border border-[#1D4ED8]/25',
-        bar: isDark ? 'bg-sky-400' : 'bg-[#1D4ED8]',
-        link: isDark ? 'text-sky-300' : 'text-[#E11D48]',
+        topBar: 'bg-sky-500',
+        icon: isDark ? 'bg-sky-500/20 text-sky-200' : 'bg-sky-100/90 text-sky-700',
+        pill: isDark ? 'bg-sky-500/15 text-sky-200' : 'bg-sky-100/80 text-sky-700',
+        bar: isDark ? 'bg-sky-400' : 'bg-sky-500',
+        btn: isDark ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-200' : 'bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
+        // 2: Emerald (Health, Medicine, Finance)
+        lightCard: 'bg-gradient-to-br from-emerald-50/85 via-white to-white border border-emerald-200/80 hover:border-emerald-400 hover:shadow-md',
         darkCard: 'bg-gradient-to-br from-emerald-950/60 via-[#12151E] to-emerald-900/20 border border-emerald-500/25 hover:border-emerald-400/60',
-        icon: isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#DCFCE7] text-[#15803D] border border-[#15803D]/25',
-        bar: isDark ? 'bg-[#1DB954]' : 'bg-[#16A34A]',
-        link: isDark ? 'text-[#1DB954]' : 'text-[#E11D48]',
+        topBar: 'bg-emerald-500',
+        icon: isDark ? 'bg-emerald-500/20 text-emerald-200' : 'bg-emerald-100/90 text-emerald-700',
+        pill: isDark ? 'bg-emerald-500/15 text-emerald-200' : 'bg-emerald-100/80 text-emerald-700',
+        bar: isDark ? 'bg-emerald-400' : 'bg-emerald-500',
+        btn: isDark ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200' : 'bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
+        // 3: Amber (City, Business, Food)
+        lightCard: 'bg-gradient-to-br from-amber-50/90 via-white to-white border border-amber-200/80 hover:border-amber-400 hover:shadow-md',
         darkCard: 'bg-gradient-to-br from-amber-950/60 via-[#12151E] to-amber-900/20 border border-amber-500/25 hover:border-amber-400/60',
-        icon: isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-[#FEF08A] text-[#0F172A] border border-[#0F172A]/25',
-        bar: isDark ? 'bg-amber-400' : 'bg-[#E11D48]',
-        link: isDark ? 'text-amber-300' : 'text-[#E11D48]',
+        topBar: 'bg-amber-500',
+        icon: isDark ? 'bg-amber-500/20 text-amber-200' : 'bg-amber-100/90 text-amber-800',
+        pill: isDark ? 'bg-amber-500/15 text-amber-200' : 'bg-amber-100/80 text-amber-800',
+        bar: isDark ? 'bg-amber-400' : 'bg-amber-500',
+        btn: isDark ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200' : 'bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
-        darkCard: 'bg-gradient-to-br from-rose-950/60 via-[#12151E] to-rose-900/20 border border-rose-500/25 hover:border-rose-400/60',
-        icon: isDark ? 'bg-rose-500/20 text-rose-300' : 'bg-[#FFE4E6] text-[#E11D48] border border-[#E11D48]/30',
-        bar: isDark ? 'bg-rose-400' : 'bg-[#E11D48]',
-        link: isDark ? 'text-rose-300' : 'text-[#E11D48]',
+        // 4: Indigo (Education, Academic, IELTS)
+        lightCard: 'bg-gradient-to-br from-indigo-50/85 via-white to-white border border-indigo-200/80 hover:border-indigo-400 hover:shadow-md',
+        darkCard: 'bg-gradient-to-br from-indigo-950/60 via-[#12151E] to-indigo-900/20 border border-indigo-500/25 hover:border-indigo-400/60',
+        topBar: 'bg-indigo-500',
+        icon: isDark ? 'bg-indigo-500/20 text-indigo-200' : 'bg-indigo-100/90 text-indigo-700',
+        pill: isDark ? 'bg-indigo-500/15 text-indigo-200' : 'bg-indigo-100/80 text-indigo-700',
+        bar: isDark ? 'bg-indigo-400' : 'bg-indigo-500',
+        btn: isDark ? 'bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200' : 'bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
-        darkCard: 'bg-gradient-to-br from-amber-950/60 via-[#12151E] to-amber-900/20 border border-amber-500/25 hover:border-amber-400/60',
-        icon: isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-[#FEF9C3] text-[#0F172A] border border-[#0F172A]/25',
-        bar: isDark ? 'bg-amber-400' : 'bg-[#F59E0B]',
-        link: isDark ? 'text-amber-300' : 'text-[#E11D48]',
+        // 5: Violet (Employment, Career, Media)
+        lightCard: 'bg-gradient-to-br from-violet-50/85 via-white to-white border border-violet-200/80 hover:border-violet-400 hover:shadow-md',
+        darkCard: 'bg-gradient-to-br from-violet-950/60 via-[#12151E] to-violet-900/20 border border-violet-500/25 hover:border-violet-400/60',
+        topBar: 'bg-violet-500',
+        icon: isDark ? 'bg-violet-500/20 text-violet-200' : 'bg-violet-100/90 text-violet-700',
+        pill: isDark ? 'bg-violet-500/15 text-violet-200' : 'bg-violet-100/80 text-violet-700',
+        bar: isDark ? 'bg-violet-400' : 'bg-violet-500',
+        btn: isDark ? 'bg-violet-500/20 hover:bg-violet-500/30 text-violet-200' : 'bg-violet-50 hover:bg-violet-600 text-violet-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
-        darkCard: 'bg-gradient-to-br from-cyan-950/60 via-[#12151E] to-cyan-900/20 border border-cyan-500/25 hover:border-cyan-400/60',
-        icon: isDark ? 'bg-cyan-500/20 text-cyan-300' : 'bg-[#DBEAFE] text-[#1D4ED8] border border-[#1D4ED8]/25',
-        bar: isDark ? 'bg-cyan-400' : 'bg-[#0284C7]',
-        link: isDark ? 'text-cyan-300' : 'text-[#E11D48]',
+        // 6: Orange (Crime, Law, Politics)
+        lightCard: 'bg-gradient-to-br from-orange-50/85 via-white to-white border border-orange-200/80 hover:border-orange-400 hover:shadow-md',
+        darkCard: 'bg-gradient-to-br from-orange-950/60 via-[#12151E] to-orange-900/20 border border-orange-500/25 hover:border-orange-400/60',
+        topBar: 'bg-orange-500',
+        icon: isDark ? 'bg-orange-500/20 text-orange-200' : 'bg-orange-100/90 text-orange-700',
+        pill: isDark ? 'bg-orange-500/15 text-orange-200' : 'bg-orange-100/80 text-orange-700',
+        bar: isDark ? 'bg-orange-400' : 'bg-orange-500',
+        btn: isDark ? 'bg-orange-500/20 hover:bg-orange-500/30 text-orange-200' : 'bg-orange-50 hover:bg-orange-600 text-orange-700 hover:text-white',
       },
       {
-        lightCard: 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7]',
+        // 7: Teal/Lime (Countryside, Nature, Environment, Travel)
+        lightCard: 'bg-gradient-to-br from-teal-50/85 via-white to-white border border-teal-200/80 hover:border-teal-400 hover:shadow-md',
         darkCard: 'bg-gradient-to-br from-teal-950/60 via-[#12151E] to-teal-900/20 border border-teal-500/25 hover:border-teal-400/60',
-        icon: isDark ? 'bg-teal-500/20 text-teal-300' : 'bg-[#DCFCE7] text-[#15803D] border border-[#15803D]/25',
-        bar: isDark ? 'bg-teal-400' : 'bg-[#16A34A]',
-        link: isDark ? 'text-teal-300' : 'text-[#E11D48]',
+        topBar: 'bg-teal-500',
+        icon: isDark ? 'bg-teal-500/20 text-teal-200' : 'bg-teal-100/90 text-teal-700',
+        pill: isDark ? 'bg-teal-500/15 text-teal-200' : 'bg-teal-100/80 text-teal-700',
+        bar: isDark ? 'bg-teal-400' : 'bg-teal-500',
+        btn: isDark ? 'bg-teal-500/20 hover:bg-teal-500/30 text-teal-200' : 'bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white',
       },
     ];
 
-    const namedIndex: Record<string, number> = {
-      'IT & Tech': 1,
-      'Kinh doanh': 3,
-      'Tài chính': 2,
-      'Cảm xúc & Tâm lý': 4,
-      'Sức khỏe': 2,
-      'Du lịch': 6,
-      'IELTS & Học thuật': 5,
-      'Giao tiếp': 0,
-      'Đời sống': 7,
-    };
+    const lower = topicName.toLowerCase();
+    let idx: number | undefined;
+    let emoji = '📚';
 
-    let idx = namedIndex[topicName];
+    if (lower.includes('health') || lower.includes('sức khỏe') || lower.includes('y tế')) {
+      idx = 2; emoji = '🩺';
+    } else if (lower.includes('city') || lower.includes('thành phố') || lower.includes('urban')) {
+      idx = 3; emoji = '🏙️';
+    } else if (lower.includes('educat') || lower.includes('giáo dục') || lower.includes('ielts') || lower.includes('học')) {
+      idx = 4; emoji = '🎓';
+    } else if (lower.includes('employ') || lower.includes('công việc') || lower.includes('work') || lower.includes('career')) {
+      idx = 5; emoji = '💼';
+    } else if (lower.includes('advertis') || lower.includes('quảng cáo') || lower.includes('market')) {
+      idx = 0; emoji = '📣';
+    } else if (lower.includes('crime') || lower.includes('tội phạm') || lower.includes('law') || lower.includes('luật')) {
+      idx = 6; emoji = '⚖️';
+    } else if (lower.includes('tech') || lower.includes('công nghệ') || lower.includes('it')) {
+      idx = 1; emoji = '💻';
+    } else if (lower.includes('countryside') || lower.includes('nông thôn') || lower.includes('environ') || lower.includes('nature') || lower.includes('môi trường')) {
+      idx = 7; emoji = '🌿';
+    } else if (lower.includes('travel') || lower.includes('du lịch') || lower.includes('transport')) {
+      idx = 1; emoji = '✈️';
+    } else if (lower.includes('food') || lower.includes('ẩm thực') || lower.includes('eat')) {
+      idx = 3; emoji = '🍽️';
+    } else if (lower.includes('money') || lower.includes('tài chính') || lower.includes('business') || lower.includes('kinh doanh')) {
+      idx = 2; emoji = '💰';
+    } else if (lower.includes('media') || lower.includes('art') || lower.includes('culture') || lower.includes('văn hóa')) {
+      idx = 5; emoji = '🎨';
+    } else if (lower.includes('family') || lower.includes('gia đình') || lower.includes('society') || lower.includes('đời sống')) {
+      idx = 0; emoji = '🏡';
+    } else if (lower.includes('sport') || lower.includes('thể thao')) {
+      idx = 6; emoji = '⚽';
+    }
+
     if (idx === undefined) {
       let hash = 0;
       for (let i = 0; i < topicName.length; i++) {
@@ -535,9 +580,12 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
     const p = palettes[idx];
     return {
       card: isDark ? p.darkCard : p.lightCard,
+      topBar: p.topBar,
       icon: p.icon,
+      pill: p.pill,
       bar: p.bar,
-      link: p.link,
+      btn: p.btn,
+      emoji,
     };
   };
 
@@ -1718,40 +1766,40 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
     if (level >= 4) {
       return {
         label: 'Thuộc làu',
-        cls: isDark ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-[#DCFCE7] text-[#15803D] border-[#0F172A]',
+        cls: isDark ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
       };
     }
     if (level >= 2) {
       return {
         label: 'Đang nhớ',
-        cls: isDark ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-[#DBEAFE] text-[#1D4ED8] border-[#0F172A]',
+        cls: isDark ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-sky-50 text-sky-700 border-sky-200/70',
       };
     }
     if (level === 1) {
       return {
         label: 'Mới ôn',
-        cls: isDark ? 'bg-amber-500/15 text-amber-300 border-amber-400/30' : 'bg-[#FEF08A] text-[#0F172A] border-[#0F172A]',
+        cls: isDark ? 'bg-amber-500/15 text-amber-300 border-amber-400/30' : 'bg-amber-50 text-amber-700 border-amber-200/70',
       };
     }
     return {
       label: 'Từ mới',
-      cls: isDark ? 'bg-white/10 text-slate-300 border-white/15' : 'bg-[#FFE4E6] text-[#E11D48] border-[#0F172A]',
+      cls: isDark ? 'bg-white/10 text-slate-300 border-white/15' : 'bg-rose-50 text-rose-600 border-rose-200/70',
     };
   };
 
   const surfaceCls = isDark
     ? 'bg-[#12151E] border border-white/[0.08] text-slate-100'
-    : 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] text-[#0F172A]';
+    : 'bg-white border border-slate-200/90 shadow-xs text-slate-900';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col space-y-3">
       {/* Row 1: Primary Mode Switcher (Left) & Actions Cluster (Right) on 1 balanced bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div
-          className={`inline-flex items-center p-0.5 rounded-xl border text-xs font-bold ${
+          className={`inline-flex items-center p-0.5 rounded-xl border text-xs font-medium ${
             isDark
-              ? 'bg-[#12151E] border-white/[0.1]'
-              : 'bg-white border-[#0F172A]/20 shadow-xs'
+              ? 'bg-[#12151E] border-white/[0.1] text-slate-400'
+              : 'bg-slate-100/80 border-slate-200/80 text-slate-600'
           }`}
         >
           <button
@@ -1762,15 +1810,15 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               mode === 'learn'
                 ? isDark
-                  ? 'bg-[#1DB954] text-[#090A0F]'
-                  : 'bg-[#E11D48] text-white font-black'
+                  ? 'bg-white/15 text-white font-semibold'
+                  : 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : isDark
-                ? 'text-slate-400 hover:text-white'
-                : 'text-[#0F172A] hover:bg-[#FFF1F2]'
+                ? 'hover:text-white'
+                : 'hover:text-slate-900'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Học & Kho Từ</span>
+            <span>Chủ Đề</span>
           </button>
           <button
             onClick={() => {
@@ -1780,15 +1828,15 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               mode === 'saved'
                 ? isDark
-                  ? 'bg-amber-400 text-[#090A0F]'
-                  : 'bg-[#FEF08A] text-[#0F172A] font-black'
+                  ? 'bg-white/15 text-white font-semibold'
+                  : 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : isDark
-                ? 'text-slate-400 hover:text-white'
-                : 'text-[#0F172A] hover:bg-[#FEF9C3]'
+                ? 'hover:text-white'
+                : 'hover:text-slate-900'
             }`}
-            title="Xem riêng các từ đã đánh dấu sao hoặc lưu từ Từ Điển / Gia sư AI"
+            title="Xem riêng các từ đã đánh dấu sao hoặc lưu từ Từ Điển"
           >
-            <Star className={`w-3.5 h-3.5 ${mode === 'saved' ? 'fill-current text-[#E11D48]' : 'text-amber-500'}`} />
+            <Star className={`w-3.5 h-3.5 ${mode === 'saved' ? 'fill-amber-400 text-amber-500' : 'text-amber-500'}`} />
             <span>Đã Lưu ({savedCount})</span>
           </button>
           <button
@@ -1799,15 +1847,15 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               mode === 'review'
                 ? isDark
-                  ? 'bg-[#1DB954] text-[#090A0F]'
-                  : 'bg-[#E11D48] text-white font-black'
+                  ? 'bg-white/15 text-white font-semibold'
+                  : 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : isDark
-                ? 'text-slate-400 hover:text-white'
-                : 'text-[#0F172A] hover:bg-[#FFF1F2]'
+                ? 'hover:text-white'
+                : 'hover:text-slate-900'
             }`}
           >
             <Brain className="w-3.5 h-3.5" />
-            <span>Review ({dueWords.length})</span>
+            <span>Ôn Tập ({dueWords.length})</span>
           </button>
         </div>
 
@@ -2129,10 +2177,10 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 cursor-pointer ${
                       isDark
                         ? 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-                        : 'bg-white hover:bg-[#FFF1F2] border border-[#0F172A]/25 text-[#0F172A]'
+                        : 'bg-slate-100 hover:bg-slate-200/70 text-slate-700'
                     }`}
                     title="Đặt lại tất cả bộ lọc"
                   >
@@ -2141,21 +2189,6 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                   </button>
                 )}
               </div>
-
-              <button
-                type="button"
-                disabled={filteredWords.length === 0}
-                onClick={() => openStudyPopupAt((safePage - 1) * pageSize)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                  isDark
-                    ? 'bg-[#1DB954]/15 border border-[#1DB954]/35 text-[#1DB954] hover:bg-[#1DB954]/25'
-                    : 'bg-[#FFFDF7] hover:bg-[#FEF9C3] border border-[#0F172A]/20 text-[#0F172A]'
-                }`}
-                title="Mở cửa sổ học lật thẻ lớn ở giữa màn hình"
-              >
-                <Maximize2 className="w-3.5 h-3.5 text-[#E11D48]" />
-                <span>Học Thẻ Lớn</span>
-              </button>
             </div>
             )}
           </div>
@@ -2286,59 +2319,59 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 {paginatedTopicDecks.map((deck) => {
                   const deckTheme = getTopicDeckStyle(deck.topic);
+                  const parenMatch = deck.topic.match(/^(.+?)\s*\((.+)\)$/);
+                  const mainTitle = parenMatch ? parenMatch[1].trim() : deck.topic;
+                  const subTitle = parenMatch ? parenMatch[2].trim() : '';
+
                   return (
                   <div
                     key={deck.topic}
                     onClick={() => openTopicPopup(deck.topic)}
-                    className={`rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all hover:-translate-y-0.5 group ${deckTheme.card}`}
+                    className={`relative overflow-hidden rounded-2xl p-4 pt-5 flex flex-col justify-between gap-4 cursor-pointer transition-all hover:-translate-y-0.5 group ${deckTheme.card}`}
                   >
-                    {/* Header: Folder Icon + Flush-Left Topic Title + Single Word Count Pill */}
-                    <div className="flex items-start gap-2.5 text-left">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${deckTheme.icon}`}
-                      >
-                        <FolderOpen className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 flex-1 text-left">
-                        <div className="flex items-start justify-between gap-2">
+                    {/* Distinct Color Top Accent Bar */}
+                    <div className={`absolute top-0 inset-x-0 h-1 ${deckTheme.topBar}`} />
+
+                    {/* Header: Thematic Emoji + Clean 2-line Title + Word Count Pill */}
+                    <div className="flex items-start justify-between gap-2.5 text-left">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${deckTheme.icon}`}
+                        >
+                          <span aria-hidden="true">{deckTheme.emoji}</span>
+                        </div>
+                        <div className="min-w-0">
                           <h3
-                            className="text-[13.5px] font-black leading-snug text-left break-words"
+                            className={`text-sm font-bold leading-tight truncate ${isDark ? 'text-white' : 'text-slate-900'}`}
                             title={deck.topic}
                           >
-                            {deck.topic}
+                            {mainTitle}
                           </h3>
-                          <span
-                            className={`text-[10.5px] font-mono font-black px-2 py-0.5 rounded-lg shrink-0 ${
-                              isDark
-                                ? 'bg-white/10 text-slate-200'
-                                : 'bg-[#FFF8F1] border border-[#0F172A]/20 text-[#0F172A]'
-                            }`}
-                          >
-                            {deck.total} từ
-                          </span>
+                          {subTitle && (
+                            <p className={`text-xs truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                              {subTitle}
+                            </p>
+                          )}
                         </div>
-                        <p className={`text-[11px] truncate mt-1 text-left ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          {deck.previewWords.join(', ')}
-                          {deck.total > deck.previewWords.length ? '...' : ''}
-                        </p>
                       </div>
+
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg shrink-0 tabular-nums ${deckTheme.pill}`}
+                      >
+                        {deck.total} từ
+                      </span>
                     </div>
 
-                    <div className="space-y-2.5">
-                      {/* Single Clean Progress Row (eliminates duplicate top counter) */}
-                      <div className="space-y-1">
-                        <div className={`flex items-center justify-between gap-2 text-[11px] font-bold ${
-                          isDark ? 'text-slate-400' : 'text-slate-600'
+                    {/* Clean Progress Bar + Single Action */}
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <div className={`flex items-center justify-between text-[11px] ${
+                          isDark ? 'text-slate-400' : 'text-slate-500'
                         }`}>
-                          <div className="flex items-center gap-1.5 min-w-0 truncate">
-                            <span>Thuộc {deck.mastered}/{deck.total}</span>
-                            {deck.due > 0 && (
-                              <span className="text-[#E11D48] font-black">• {deck.due} cần ôn</span>
-                            )}
-                          </div>
-                          <span className="font-mono font-black shrink-0">{deck.pct}%</span>
+                          <span>Thuộc {deck.mastered}/{deck.total}</span>
+                          <span className="font-semibold tabular-nums">{deck.pct}%</span>
                         </div>
-                        <div className={`w-full h-2 rounded-full overflow-hidden ${isDark ? 'bg-white/10' : 'bg-[#FFF1F2] border border-[#0F172A]/30'}`}>
+                        <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? 'bg-white/10' : 'bg-slate-100'}`}>
                           <div
                             className={`h-full rounded-full transition-all ${deckTheme.bar}`}
                             style={{ width: `${deck.pct}%` }}
@@ -2346,15 +2379,7 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         </div>
                       </div>
 
-                      <div
-                        className={`pt-2 border-t flex items-center justify-between text-[11px] font-black ${
-                          isDark ? 'border-white/[0.08]' : 'border-[#0F172A]/12'
-                        }`}
-                      >
-                        <span className={`inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${deckTheme.link}`}>
-                          <span>Mở bộ từ</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </span>
+                      <div className="flex items-center justify-end">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -2362,11 +2387,7 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                             setMode('review');
                             startReviewSession('all', deck.topic);
                           }}
-                          className={`px-2.5 py-0.5 rounded-lg text-[10.5px] font-black cursor-pointer transition-colors ${
-                            isDark
-                              ? 'bg-white/10 hover:bg-white/15 text-slate-200'
-                              : 'bg-[#FEF9C3] hover:bg-[#FEF08A] border border-[#0F172A]/30 hover:border-[#0F172A] text-[#0F172A]'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${deckTheme.btn}`}
                         >
                           Ôn tập
                         </button>
@@ -2380,30 +2401,30 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
               {/* Topic Decks Pagination Bar */}
               {filteredTopicDecks.length > 0 && (
                 <div
-                  className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs ${
+                  className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl text-xs border ${
                     isDark
-                      ? 'bg-[#12151E] border border-white/[0.08] text-slate-300'
-                      : 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] text-[#0F172A]'
+                      ? 'bg-[#12151E] border-white/[0.08] text-slate-300'
+                      : 'bg-white border-slate-200/90 text-slate-600'
                   }`}
                 >
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="font-semibold">
+                    <span className="font-medium">
                       Hiển thị{' '}
-                      <strong className={isDark ? 'text-white' : 'text-[#0F172A]'}>
+                      <strong className={isDark ? 'text-white' : 'text-slate-900'}>
                         {(safeDeckPage - 1) * deckPageSize + 1}–{Math.min(safeDeckPage * deckPageSize, filteredTopicDecks.length)}
                       </strong>{' '}
-                      / <strong className={isDark ? 'text-white' : 'text-[#0F172A]'}>{filteredTopicDecks.length}</strong> chủ đề
+                      / <strong className={isDark ? 'text-white' : 'text-slate-900'}>{filteredTopicDecks.length}</strong> chủ đề
                     </span>
 
                     <label className="flex items-center gap-1.5 text-[11px]">
-                      <span className="text-slate-500 font-semibold">Mỗi trang:</span>
+                      <span className="text-slate-400 font-medium">Mỗi trang:</span>
                       <select
                         value={deckPageSize}
                         onChange={(e) => setDeckPageSize(Number(e.target.value))}
-                        className={`px-2 py-1 rounded-xl font-bold outline-none cursor-pointer ${
+                        className={`px-2 py-1 rounded-lg font-medium outline-none cursor-pointer border ${
                           isDark
-                            ? 'bg-[#181C28] border border-white/10 text-white'
-                            : 'bg-white border-2 border-[#0F172A] text-[#0F172A] focus:bg-[#FFF1F2] focus:outline-none'
+                            ? 'bg-[#181C28] border-white/10 text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-700'
                         }`}
                       >
                         <option value={8}>8 chủ đề</option>
@@ -2422,10 +2443,10 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         soundEngine.playSoftClick();
                         setDeckPage((p) => Math.max(1, p - 1));
                       }}
-                      className={`px-2.5 py-1.5 rounded-xl font-black flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1 cursor-pointer border disabled:opacity-40 disabled:cursor-not-allowed ${
                         isDark
-                          ? 'bg-[#181C28] border border-white/10 hover:bg-white/10 text-slate-200'
-                          : 'bg-white hover:bg-[#FFF1F2] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                          ? 'bg-[#181C28] border-white/10 hover:bg-white/10 text-slate-200'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
@@ -2459,14 +2480,14 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                               soundEngine.playSoftClick();
                               setDeckPage(entry);
                             }}
-                            className={`min-w-[30px] h-7 px-2 rounded-xl font-black text-xs cursor-pointer transition-colors ${
+                            className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold text-xs cursor-pointer transition-colors ${
                               safeDeckPage === entry
                                 ? isDark
                                   ? 'bg-[#1DB954] text-[#090A0F]'
-                                  : 'bg-[#E11D48] text-white border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A]'
+                                  : 'bg-rose-600 text-white'
                                 : isDark
                                 ? 'hover:bg-white/10 text-slate-300'
-                                : 'hover:bg-[#FFF1F2] text-[#0F172A]'
+                                : 'hover:bg-slate-100 text-slate-700'
                             }`}
                           >
                             {entry}
@@ -2481,10 +2502,10 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         soundEngine.playSoftClick();
                         setDeckPage((p) => Math.min(deckTotalPages, p + 1));
                       }}
-                      className={`px-2.5 py-1.5 rounded-xl font-black flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1 cursor-pointer border disabled:opacity-40 disabled:cursor-not-allowed ${
                         isDark
-                          ? 'bg-[#181C28] border border-white/10 hover:bg-white/10 text-slate-200'
-                          : 'bg-white hover:bg-[#FFF1F2] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                          ? 'bg-[#181C28] border-white/10 hover:bg-white/10 text-slate-200'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       <span className="hidden sm:inline">Sau</span>
@@ -2512,10 +2533,10 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         const idx = filteredWords.findIndex((w) => w.id === item.id);
                         openStudyPopupAt(idx >= 0 ? idx : 0);
                       }}
-                      className={`rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all hover:-translate-y-0.5 select-none ${
+                      className={`rounded-2xl p-4 flex flex-col justify-between gap-2.5 cursor-pointer transition-all hover:-translate-y-0.5 select-none group ${
                         isDark
                           ? 'bg-[#12151E] border border-white/[0.08] hover:border-rose-400/40'
-                          : 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] hover:bg-[#FFFDF7] text-[#0F172A]'
+                          : 'bg-white border border-slate-200/90 shadow-xs hover:border-rose-300/80 hover:shadow-md text-slate-900'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -2525,9 +2546,9 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                             e.stopPropagation();
                             openTopicPopup(topicLabel);
                           }}
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-md border truncate cursor-pointer hover:opacity-85 ${getTopicBadgeCls(
-                            topicLabel
-                          )}`}
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-md truncate cursor-pointer hover:opacity-85 ${
+                            isDark ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-600'
+                          }`}
                           title={`Lọc theo chủ đề ${topicLabel}`}
                         >
                           {topicLabel}
@@ -2541,94 +2562,63 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                             }}
                             className={`p-1 rounded-lg transition-colors cursor-pointer ${
                               item.isSaved
-                                ? 'text-amber-500 hover:bg-[#FEF9C3]'
+                                ? 'text-amber-500 hover:bg-amber-50'
                                 : isDark
                                 ? 'text-slate-500 hover:text-amber-400 hover:bg-white/10'
-                                : 'text-slate-400 hover:text-amber-500 hover:bg-[#FEF9C3]'
+                                : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50'
                             }`}
                             title={item.isSaved ? 'Bỏ khỏi Kho Đã Lưu' : 'Lưu vào Kho Đã Lưu ⭐'}
                           >
                             <Star className={`w-3.5 h-3.5 ${item.isSaved ? 'fill-amber-400 text-amber-500' : ''}`} />
                           </button>
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
                             {badge.label}
                           </span>
                         </div>
                       </div>
 
-                    <div className="space-y-1.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-extrabold tracking-tight">{item.word}</h3>
-                          <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 mt-0.5">
-                            {item.partOfSpeech && (
-                              <span className="text-[#E11D48] font-black">{item.partOfSpeech}</span>
-                            )}
-                            {item.phonetic && <span>{item.phonetic}</span>}
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-bold tracking-tight truncate">{item.word}</h3>
+                            <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 mt-0.5">
+                              {item.partOfSpeech && (
+                                <span className="text-rose-500 font-semibold">{item.partOfSpeech}</span>
+                              )}
+                              {item.phonetic && <span className="truncate">{item.phonetic}</span>}
+                            </div>
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              speakEnglishWord(item.word, false);
+                            }}
+                            className={`p-1.5 rounded-xl transition-colors shrink-0 cursor-pointer ${
+                              isDark
+                                ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/30'
+                                : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                            }`}
+                            title="Nghe phát âm"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            speakEnglishWord(item.word, false);
-                          }}
-                          className={`p-2 rounded-xl transition-colors shrink-0 cursor-pointer ${
-                            isDark
-                              ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/30'
-                              : 'bg-[#FFE4E6] text-[#E11D48] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] hover:bg-[#FECDD3]'
-                          }`}
-                          title="Nghe phát âm"
-                        >
-                          <Volume2 className="w-3.5 h-3.5" />
-                        </button>
+                        <p className={`text-xs font-medium line-clamp-2 pt-1 ${isDark ? 'text-emerald-300' : 'text-slate-700'}`}>
+                          {item.meaning}
+                        </p>
                       </div>
 
-                      {isFlipped ? (
-                        <div className={`pt-2 mt-2 border-t space-y-1 animate-in fade-in duration-150 ${
-                          isDark ? 'border-white/10' : 'border-[#0F172A]/15'
-                        }`}>
-                          <p className="text-xs font-bold text-emerald-600">{item.meaning}</p>
-                          {item.example && (
-                            <p className="text-[11px] text-slate-500 italic leading-relaxed">
-                              &ldquo;{item.example}&rdquo;
-                            </p>
-                          )}
-                          {item.exampleTranslation && (
-                            <p className="text-[10.5px] text-slate-400">{item.exampleTranslation}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-[11px] text-slate-500 pt-1 italic">Chạm thẻ để xem nghĩa...</p>
-                      )}
-                    </div>
-
-                    <div
-                      className={`pt-2 border-t flex items-center justify-between text-[10.5px] font-semibold text-slate-500 ${
-                        isDark ? 'border-white/[0.06]' : 'border-[#0F172A]/15'
-                      }`}
-                    >
-                      <span>Ôn: {item.reviewCount || 0} lần</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const idx = filteredWords.findIndex((w) => w.id === item.id);
-                            openStudyPopupAt(idx >= 0 ? idx : 0);
-                          }}
-                          className={`p-1 rounded-lg cursor-pointer ${
-                            isDark
-                              ? 'hover:bg-white/10 hover:text-emerald-400'
-                              : 'hover:bg-[#FEF9C3] hover:text-[#0F172A]'
-                          }`}
-                          title="Mở popup học thẻ lớn"
-                        >
-                          <Maximize2 className="w-3 h-3" />
-                        </button>
+                      <div
+                        className={`pt-2 border-t flex items-center justify-between text-[11px] text-slate-400 ${
+                          isDark ? 'border-white/[0.06]' : 'border-slate-100'
+                        }`}
+                      >
+                        <span>Ôn {item.reviewCount || 0} lần</span>
                         {!item.isShared && (
-                          <>
+                          <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -2636,7 +2626,7 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                                 openEditWordModal(item);
                               }}
                               className={`p-1 rounded-lg cursor-pointer ${
-                                isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-[#DBEAFE] hover:text-[#1D4ED8]'
+                                isDark ? 'hover:bg-white/10 hover:text-sky-400' : 'hover:bg-sky-50 hover:text-sky-600'
                               }`}
                               title="Chỉnh sửa"
                             >
@@ -2649,17 +2639,16 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                                 handleDeleteWord(item.id);
                               }}
                               className={`p-1 rounded-lg cursor-pointer ${
-                                isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-[#FFE4E6] hover:text-[#E11D48]'
+                                isDark ? 'hover:bg-rose-500/20 hover:text-rose-400' : 'hover:bg-rose-50 hover:text-rose-600'
                               }`}
                               title="Xóa từ"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
-                  </div>
                 );
               })}
               </div>
