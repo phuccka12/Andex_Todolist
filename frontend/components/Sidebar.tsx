@@ -15,6 +15,7 @@ import {
   PenTool,
   GraduationCap,
   FolderOpen,
+  ClipboardCheck,
 } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
 import { UserProfileData } from '../lib/types';
@@ -333,6 +334,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   IELTS
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('chinese')}
+              style={activeTab === 'chinese' ? themeStyles.btnActiveStyle : undefined}
+              className={`w-full flex items-center ${
+                isCollapsed ? 'justify-center p-2.5 rounded-xl' : 'justify-between px-2.5 py-2 rounded-xl text-xs font-semibold text-left'
+              } transition-all cursor-pointer ${
+                activeTab === 'chinese' ? themeStyles.btnActive : themeStyles.btnDefault
+              }`}
+              title="Bài Tập Ngữ Pháp Tiếng Trung Tương Tác"
+            >
+              <div className="flex items-center gap-2.5">
+                <ClipboardCheck className={`w-4 h-4 shrink-0 ${activeTab === 'chinese' ? themeStyles.iconActive : themeStyles.iconDefault}`} />
+                {!isCollapsed && <span>Bài Tập Trung</span>}
+              </div>
+              {!isCollapsed && (
+                <span
+                  className={`text-[9px] font-black px-1.5 py-0.5 rounded-md border ${
+                    activeTab === 'chinese'
+                      ? 'bg-[#FEF08A] text-[#0F172A] border-[#0F172A]'
+                      : themeStyles.badgeNew
+                  }`}
+                >
+                  汉语
                 </span>
               )}
             </button>

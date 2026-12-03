@@ -12,6 +12,7 @@
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.1",
     "@types/nodemailer": "^8.0.2",
+    "@types/pdf-parse": "^1.1.5",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.5",
@@ -19,7 +20,8 @@
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.4.4",
-    "nodemailer": "^10.0.14"
+    "nodemailer": "^10.0.14",
+    "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

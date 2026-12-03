@@ -588,11 +588,11 @@ export const WritingView: React.FC<WritingViewProps> = ({ theme = 'slate', authU
 
   const cardBaseCls = isDark
     ? 'bg-[#12151E] border border-white/[0.08] text-slate-100'
-    : 'bg-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] text-[#0F172A]';
+    : 'bg-white border border-slate-200/90 shadow-xs text-slate-900';
 
   const quietPanelCls = isDark
     ? 'bg-[#12151E] border border-white/[0.08] text-slate-100'
-    : 'bg-white border border-[#0F172A]/20 shadow-xs text-[#0F172A]';
+    : 'bg-white border border-slate-200/80 text-slate-900';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col space-y-3.5 pb-8">

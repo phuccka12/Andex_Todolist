@@ -516,31 +516,31 @@ export const TensesView: React.FC<TensesViewProps> = ({ theme = 'slate', authUse
 
   const cardCls = isDark
     ? 'bg-[#12151E] border border-white/10 text-slate-100'
-    : 'bg-white border-2 border-[#0F172A] shadow-[4px_4px_0px_#0F172A] text-[#0F172A]';
+    : 'bg-white border border-slate-200/90 shadow-xs text-slate-900';
 
   const quietPanelCls = isDark
     ? 'bg-[#181C28] border border-white/10 text-slate-200'
-    : 'bg-white border border-[#0F172A]/15 text-[#0F172A]';
+    : 'bg-white border border-slate-200/80 text-slate-800';
 
-  const subtleTintCls = isDark ? 'bg-white/[0.04] border border-white/10' : 'bg-[#FFFDF7] border border-[#0F172A]/12';
+  const subtleTintCls = isDark ? 'bg-white/[0.04] border border-white/10' : 'bg-slate-50/70 border border-slate-200/70';
 
   return (
     <div className="space-y-4 pb-8">
       {/* Compact Room Switcher & Progress Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div
-          className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl border ${
+          className={`inline-flex flex-wrap items-center gap-0.5 p-1 rounded-xl border ${
             isDark
               ? 'bg-[#12151E] border-white/10'
-              : 'bg-white border-[#0F172A]/20'
+              : 'bg-slate-100/80 border-slate-200/80'
           }`}
         >
           {(
             [
               { id: 'map', label: 'Bản Đồ 12 Thì', icon: Map },
-              { id: 'compare', label: 'So Sánh Cặp Dễ Nhầm', icon: GitCompare },
+              { id: 'compare', label: 'So Sánh Cặp', icon: GitCompare },
               { id: 'drill', label: 'Luyện Chia Thì', icon: Zap },
-              { id: 'builder', label: 'Ghép Khối Câu', icon: Puzzle },
+              { id: 'builder', label: 'Ghép Câu', icon: Puzzle },
             ] as Array<{ id: RoomTab; label: string; icon: any }>
           ).map((r) => {
             const Icon = r.icon;
@@ -553,12 +553,14 @@ export const TensesView: React.FC<TensesViewProps> = ({ theme = 'slate', authUse
                   soundEngine.playSoftClick();
                   setRoom(r.id);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
                   active
-                    ? 'bg-[#E11D48] text-white font-black shadow-xs'
+                    ? isDark
+                      ? 'bg-white/15 text-white font-semibold'
+                      : 'bg-white text-slate-900 font-semibold shadow-2xs'
                     : isDark
-                    ? 'text-slate-300 hover:bg-white/5'
-                    : 'text-[#0F172A]/80 hover:bg-[#FFF1F2]'
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -568,25 +570,14 @@ export const TensesView: React.FC<TensesViewProps> = ({ theme = 'slate', authUse
           })}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span
-            className={`px-2.5 py-1 rounded-xl font-bold border ${
-              isDark
-                ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
-                : 'bg-[#ECFDF5] border-[#0F172A]/15 text-emerald-800'
-            }`}
-          >
-            Đã thuộc: <strong>{progress.masteredIds.length}/12</strong>
+        <div className={`flex items-center gap-3 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <span>
+            Đã thuộc <strong className={isDark ? 'text-emerald-400' : 'text-emerald-600'}>{progress.masteredIds.length}/12</strong>
           </span>
-          <span
-            className={`px-2.5 py-1 rounded-xl font-bold border inline-flex items-center gap-1 ${
-              isDark
-                ? 'bg-amber-500/15 border-amber-400/30 text-amber-300'
-                : 'bg-[#FEF9C3] border-[#0F172A]/15 text-[#0F172A]'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-[#E11D48]" />
-            Kỷ lục: <strong>{progress.bestStreak}</strong>
+          <span>•</span>
+          <span className="inline-flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-rose-500" />
+            Kỷ lục <strong className={isDark ? 'text-white' : 'text-slate-800'}>{progress.bestStreak}</strong>
           </span>
         </div>
       </div>

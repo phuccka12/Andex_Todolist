@@ -1811,7 +1811,7 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
           </button>
         </div>
 
-        {/* Actions Cluster: 1 primary CTA, quiet secondary actions, overflow utility menu */}
+        {/* Actions Cluster: Clean 2-button hierarchy + More menu */}
         <div className="flex items-center gap-2 flex-wrap relative">
           <button
             type="button"
@@ -1819,35 +1819,23 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
               soundEngine.playSoftClick();
               setIsDictOpen(true);
             }}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
               isDark
-                ? 'bg-amber-500/15 border-amber-400/30 text-amber-300 hover:bg-amber-500/25'
-                : 'bg-[#FFFBEB] border-[#0F172A]/20 hover:border-[#0F172A] text-[#0F172A] hover:bg-[#FEF9C3]'
+                ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
             }`}
             title="Tra từ điển, Modal Verbs, Idioms (IDM) & Phrasal Verbs"
           >
-            <BookMarked className="w-3.5 h-3.5 text-[#E11D48]" />
+            <BookMarked className="w-3.5 h-3.5 text-rose-500" />
             <span>Từ Điển</span>
           </button>
 
           <button
             onClick={openAddWordModal}
-            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 transition-all whitespace-nowrap ${
-              isDark
-                ? surfaceCls
-                : 'bg-white hover:bg-[#FFF1F2] text-[#0F172A] border border-[#0F172A]/20 hover:border-[#0F172A]'
-            }`}
+            className="px-3.5 py-1.5 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5 text-[#E11D48]" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Thêm Từ</span>
-          </button>
-
-          <button
-            onClick={openImportModal}
-            className="px-3.5 py-1.5 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-black border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Import Tự Động</span>
           </button>
 
           {(words.length > 0 || uncategorizedCount > 0) && (
@@ -1858,21 +1846,37 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                 className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
                   isDark
                     ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-                    : 'bg-white border-[#0F172A]/20 text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
-                title="Thao tác khác (Tự chia Tag, Xóa tất cả)"
+                title="Học thẻ lớn & Thao tác khác"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {isMoreActionsOpen && (
                 <div
-                  className={`absolute right-0 top-full mt-1.5 w-52 rounded-2xl p-1.5 space-y-1 z-50 ${
+                  className={`absolute right-0 top-full mt-1.5 w-52 rounded-2xl p-1.5 space-y-0.5 z-50 shadow-xl border ${
                     isDark
-                      ? 'bg-[#181C28] border border-white/15 shadow-xl text-slate-100'
-                      : 'bg-white border-2 border-[#0F172A] shadow-[4px_4px_0px_#0F172A] text-[#0F172A]'
+                      ? 'bg-[#181C28] border-white/15 text-slate-100'
+                      : 'bg-white border-slate-200 text-slate-800'
                   }`}
                 >
+                  {words.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreActionsOpen(false);
+                        openStudyPopupAt();
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 cursor-pointer ${
+                        isDark ? 'hover:bg-white/10' : 'hover:bg-slate-100'
+                      }`}
+                    >
+                      <Maximize2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Học thẻ lớn</span>
+                    </button>
+                  )}
+
                   {uncategorizedCount > 0 && (
                     <button
                       type="button"
@@ -1881,8 +1885,8 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         setIsMoreActionsOpen(false);
                         handleAutoTagAll();
                       }}
-                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                        isDark ? 'hover:bg-white/10 text-emerald-300' : 'hover:bg-[#DCFCE7] text-[#15803D]'
+                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 cursor-pointer ${
+                        isDark ? 'hover:bg-white/10 text-emerald-300' : 'hover:bg-emerald-50 text-emerald-700'
                       }`}
                     >
                       {isAutoTagging ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
@@ -1897,8 +1901,8 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                         setIsMoreActionsOpen(false);
                         handleClearAllWords();
                       }}
-                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                        isDark ? 'hover:bg-rose-500/15 text-rose-300' : 'hover:bg-[#FFE4E6] text-[#E11D48]'
+                      className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 cursor-pointer ${
+                        isDark ? 'hover:bg-rose-500/15 text-rose-300' : 'hover:bg-rose-50 text-rose-600'
                       }`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1996,10 +2000,10 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                     <button
                       type="button"
                       onClick={resetDeckFilters}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer ${
+                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 cursor-pointer ${
                         isDark
                           ? 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-                          : 'bg-white hover:bg-[#FFF1F2] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#0F172A]'
+                          : 'bg-slate-100 hover:bg-slate-200/70 text-slate-700'
                       }`}
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -2007,22 +2011,6 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                     </button>
                   )}
                 </div>
-
-                {/* Quiet Study Popup Trigger */}
-                <button
-                  type="button"
-                  disabled={words.length === 0}
-                  onClick={() => openStudyPopupAt()}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                    isDark
-                      ? 'bg-[#1DB954]/15 border border-[#1DB954]/35 text-[#1DB954] hover:bg-[#1DB954]/25'
-                      : 'bg-[#FFFDF7] hover:bg-[#FEF9C3] border border-[#0F172A]/20 text-[#0F172A]'
-                  }`}
-                  title="Mở cửa sổ học lật thẻ lớn ở giữa màn hình"
-                >
-                  <Maximize2 className="w-3.5 h-3.5 text-[#E11D48]" />
-                  <span>Học Thẻ Lớn</span>
-                </button>
               </div>
             ) : (
             /* Saved mode: Single compact filter row (includes Topic select instead of separate pill bar) */
@@ -2252,28 +2240,29 @@ const TUTOR_HIGHLIGHT_PALETTE: Array<{
                 <Sparkles className="w-7 h-7" />
               </div>
               <div className="max-w-md space-y-1.5">
-                <h3 className="font-extrabold text-base">Kho từ vựng của bạn đang trống</h3>
+                <h3 className="font-bold text-base">Kho từ vựng của bạn đang trống</h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Chỉ cần dán một danh sách từ, một đoạn văn tiếng Anh, file <code>.csv</code> hoặc ảnh chụp trang sách — <strong>Genncore AI</strong> sẽ tự động điền phiên âm IPA, nghĩa tiếng Việt và ví dụ cho bạn.
+                  Bạn có thể tra từ trong <strong>Từ Điển</strong> để lưu về ôn tập, hoặc tự thêm từ vựng cá nhân của mình.
                 </p>
               </div>
               <div className="flex items-center gap-2.5 flex-wrap justify-center">
                 <button
-                  onClick={openImportModal}
-                  className="px-4 py-2 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white border-2 border-[#0F172A] shadow-[3px_3px_0px_#0F172A] text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                  onClick={openAddWordModal}
+                  className="px-4 py-2 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Import Tự Động Ngay</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Thêm từ mới</span>
                 </button>
                 <button
-                  onClick={openAddWordModal}
-                  className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer ${
+                  type="button"
+                  onClick={() => setIsDictOpen(true)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
                     isDark
-                      ? surfaceCls
-                      : 'bg-[#FEF9C3] hover:bg-[#FDE047] text-[#0F172A] border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A]'
+                      ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                      : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                   }`}
                 >
-                  + Thêm thủ công
+                  Mở Từ Điển
                 </button>
               </div>
             </div>

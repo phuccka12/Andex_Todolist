@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { Snowflake } from 'lucide-react';
 import { soundEngine } from '../lib/audio';
+import { ChristmasMusicPlayer } from './ChristmasMusicPlayer';
 
 interface FlakeSpec {
   id: number;
@@ -196,6 +197,19 @@ export const ChristmasCountdownPill: React.FC<{
   onOpenWorkshop: () => void;
   onToggleEffects: () => void;
 }> = ({ enabled, isDark = false, hasUnclaimedGift = false, onOpenWorkshop, onToggleEffects }) => {
+  const [open, setOpen] = React.useState(false);
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
   const daysLeft = useMemo(() => {
     const now = new Date();
     const year = now.getMonth() === 11 && now.getDate() > 25 ? now.getFullYear() + 1 : now.getFullYear();
@@ -206,53 +220,97 @@ export const ChristmasCountdownPill: React.FC<{
 
   const label =
     daysLeft === 0
-      ? 'Giáng Sinh An Lành!'
+      ? 'Noel!'
       : daysLeft === 1
-      ? 'Noel • Ngày mai'
-      : `Noel • ${daysLeft} ngày`;
+      ? 'Noel (1d)'
+      : `Noel · ${daysLeft}d`;
 
   return (
-    <div className="hidden md:inline-flex items-center gap-1">
+    <div ref={wrapRef} className="relative hidden md:inline-flex items-center">
       <button
         type="button"
         onClick={() => {
           soundEngine.playSoftClick();
-          onOpenWorkshop();
+          setOpen((v) => !v);
         }}
-        title="Trang trí Cây Thông Noel & Mở Quà Giáng Sinh"
-        className={`relative inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border-2 text-[11px] font-black transition-all cursor-pointer active:scale-95 ${
+        title="Góc Giáng Sinh (Cây thông, Nhạc Noel & Hiệu ứng tuyết)"
+        className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
           isDark
-            ? 'bg-gradient-to-r from-[#14532D] to-[#991B1B] border-amber-300/60 text-amber-100 hover:brightness-110'
-            : 'bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:brightness-110 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] text-[#FEF9C3]'
+            ? 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-200'
+            : 'bg-white hover:bg-rose-50/70 border-slate-200 text-slate-700'
         }`}
       >
-        <img
-          src="/images/christmas/stickers/gift-box.png"
-          alt="Gift"
-          className="w-4 h-4 object-contain christmas-gift-wiggle"
-        />
+        <Snowflake className={`w-3.5 h-3.5 ${enabled ? 'text-rose-500' : 'text-slate-400'}`} />
         <span>{label}</span>
         {hasUnclaimedGift && (
-          <span className="w-2 h-2 rounded-full bg-[#E11D48] animate-ping" />
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
         )}
       </button>
 
-      <button
-        type="button"
-        onClick={onToggleEffects}
-        title={enabled ? 'Đang bật tuyết rơi & sticker Noel (bấm để tắt)' : 'Bấm để bật không khí Giáng Sinh'}
-        className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
-          enabled
-            ? isDark
-              ? 'bg-sky-500/15 border-sky-400/30 text-sky-300'
-              : 'bg-white border-[#0F172A]/25 text-[#0284C7] hover:bg-[#E0F2FE]'
-            : isDark
-            ? 'bg-white/5 border-white/10 text-slate-500'
-            : 'bg-white border-[#0F172A]/15 text-slate-400'
-        }`}
-      >
-        <Snowflake className="w-3.5 h-3.5" />
-      </button>
+      {open && (
+        <div
+          className={`absolute right-0 top-full mt-2 w-64 rounded-2xl border p-2.5 shadow-xl z-50 space-y-2 animate-in fade-in zoom-in-95 duration-150 ${
+            isDark
+              ? 'bg-[#12151E] border-white/15 text-slate-100'
+              : 'bg-white border-slate-200 text-slate-800'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSoftClick();
+              setOpen(false);
+              onOpenWorkshop();
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              isDark ? 'bg-white/5 hover:bg-white/10' : 'bg-rose-50/70 hover:bg-rose-100/70 text-rose-900'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <img
+                src="/images/christmas/stickers/gift-box.png"
+                alt=""
+                className="w-4 h-4 object-contain"
+              />
+              <span>Cây Thông & Thiệp Noel</span>
+            </span>
+            {hasUnclaimedGift && (
+              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">
+                Quà
+              </span>
+            )}
+          </button>
+
+          <div className={`px-2 py-1.5 rounded-xl border ${isDark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-100 bg-slate-50/70'}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 px-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Nhạc Giáng Sinh
+            </p>
+            <ChristmasMusicPlayer isDark={isDark} />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onToggleEffects();
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+              isDark ? 'hover:bg-white/5 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Snowflake className="w-3.5 h-3.5 text-sky-500" />
+              <span>Tuyết rơi & trang trí Noel</span>
+            </span>
+            <span
+              className={`w-8 h-4.5 rounded-full p-0.5 transition-colors flex items-center ${
+                enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+              }`}
+            >
+              <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

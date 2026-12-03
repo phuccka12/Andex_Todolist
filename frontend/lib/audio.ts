@@ -7,9 +7,16 @@ class SoundEngine {
   private activeAmbient: 'rain' | 'waves' | 'cafe' | 'off' = 'off';
   private masterVolume: number = 0.2;
   private isMuted: boolean = false;
+  private felizPlaying: boolean = false;
+  private felizTimer: ReturnType<typeof setTimeout> | null = null;
+  private felizMasterGain: GainNode | null = null;
+  private felizListeners: Set<(playing: boolean) => void> = new Set();
 
   public setMuted(muted: boolean) {
     this.isMuted = muted;
+    if (muted && this.felizPlaying) {
+      this.stopFelizNavidadChill();
+    }
   }
 
   public setMasterVolume(percent: number) {
@@ -227,6 +234,244 @@ class SoundEngine {
         osc.stop(start + idx * 0.08 + 0.48);
       });
     } catch {}
+  }
+
+  public isFelizNavidadPlaying(): boolean {
+    return this.felizPlaying;
+  }
+
+  public subscribeFelizNavidad(listener: (playing: boolean) => void): () => void {
+    this.felizListeners.add(listener);
+    return () => {
+      this.felizListeners.delete(listener);
+    };
+  }
+
+  private notifyFelizListeners() {
+    this.felizListeners.forEach((fn) => {
+      try {
+        fn(this.felizPlaying);
+      } catch {}
+    });
+  }
+
+  public toggleFelizNavidadChill(): boolean {
+    if (this.felizPlaying) {
+      this.stopFelizNavidadChill();
+      return false;
+    }
+    this.startFelizNavidadChill();
+    return true;
+  }
+
+  public stopFelizNavidadChill() {
+    this.felizPlaying = false;
+    if (this.felizTimer) {
+      clearTimeout(this.felizTimer);
+      this.felizTimer = null;
+    }
+    if (this.felizMasterGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        this.felizMasterGain.gain.cancelScheduledValues(now);
+        this.felizMasterGain.gain.setValueAtTime(this.felizMasterGain.gain.value, now);
+        this.felizMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
+        const oldGain = this.felizMasterGain;
+        setTimeout(() => {
+          try {
+            oldGain.disconnect();
+          } catch {}
+        }, 380);
+      } catch {}
+      this.felizMasterGain = null;
+    }
+    this.notifyFelizListeners();
+  }
+
+  public startFelizNavidadChill() {
+    if (this.isMuted) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    if (this.felizPlaying) return;
+    this.felizPlaying = true;
+    this.notifyFelizListeners();
+
+    const ctx = this.ctx;
+    const master = ctx.createGain();
+    const lpFilter = ctx.createBiquadFilter();
+    lpFilter.type = 'lowpass';
+    lpFilter.frequency.setValueAtTime(1650, ctx.currentTime);
+    lpFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+
+    master.gain.setValueAtTime(0.001, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(0.32, ctx.currentTime + 0.45);
+    lpFilter.connect(master);
+    master.connect(ctx.destination);
+    this.felizMasterGain = master;
+
+    // C Major note frequencies (exact verified Feliz Navidad melody & jazz chords)
+    const N: Record<string, number> = {
+      C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, 'F#4': 369.99, G4: 392.0, A4: 440.0, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99,
+    };
+
+    const beat = 0.52; // ~115 BPM upbeat chill lo-fi groove
+
+    // Warm Lo-Fi Electric Piano (Rhodes) voice
+    const playRhodes = (freq: number, startTime: number, dur: number, vol = 0.24) => {
+      if (!this.felizPlaying || this.felizMasterGain !== master) return;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const g = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, startTime);
+      osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.16, startTime);
+      osc2.connect(g2);
+
+      osc1.connect(g);
+      g2.connect(g);
+      g.connect(lpFilter);
+
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(vol, startTime + 0.018);
+      g.gain.exponentialRampToValueAtTime(vol * 0.45, startTime + dur * 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur + 0.35);
+
+      osc1.start(startTime);
+      osc2.start(startTime);
+      osc1.stop(startTime + dur + 0.4);
+      osc2.stop(startTime + dur + 0.4);
+    };
+
+    // Soft cozy bossa-nova chord comping
+    const playChord = (notes: string[], startTime: number, durBeats: number) => {
+      const dur = durBeats * beat;
+      notes.forEach((n, idx) => {
+        const f = N[n];
+        if (!f) return;
+        playRhodes(f, startTime + idx * 0.02, dur, idx === 0 ? 0.11 : 0.055);
+      });
+    };
+
+    // Authentic Feliz Navidad 32-beat C-Major progression: Fmaj7 -> G7 -> Cmaj7 -> Am7
+    const chords: Array<{ b: number; notes: string[]; d: number }> = [
+      // Chorus: Feliz Navidad (x3) + Prospero ano y felicidad
+      { b: 0, notes: ['F3', 'A3', 'C4', 'E4'], d: 3.8 },
+      { b: 4, notes: ['G3', 'B3', 'D4', 'F4'], d: 3.8 },
+      { b: 8, notes: ['C3', 'E3', 'G3', 'B3'], d: 3.8 },
+      { b: 12, notes: ['F3', 'A3', 'C4', 'E4'], d: 1.9 },
+      { b: 14, notes: ['G3', 'B3', 'D4', 'F4'], d: 1.9 },
+      // Verse: I wanna wish you a Merry Christmas (x3) + From the bottom of my heart
+      { b: 16, notes: ['F3', 'A3', 'C4', 'E4'], d: 3.8 },
+      { b: 20, notes: ['G3', 'B3', 'D4', 'F4'], d: 3.8 },
+      { b: 24, notes: ['C3', 'E3', 'G3', 'B3'], d: 2.0 },
+      { b: 26, notes: ['A3', 'C4', 'E4', 'G4'], d: 2.0 },
+      { b: 28, notes: ['D3', 'F3', 'A3', 'C4'], d: 1.9 },
+      { b: 30, notes: ['G3', 'B3', 'D4', 'F4'], d: 1.9 },
+    ];
+
+    const melody: Array<{ b: number; n: string; d: number }> = [
+      // 1) "Fe-liz Na-vi-dad" (G4 - C5 - B4 - C5 - A4)
+      { b: 0.0, n: 'G4', d: 0.45 },
+      { b: 0.5, n: 'C5', d: 0.45 },
+      { b: 1.0, n: 'B4', d: 0.45 },
+      { b: 1.5, n: 'C5', d: 0.45 },
+      { b: 2.0, n: 'A4', d: 1.6 },
+
+      // 2) "Fe-liz Na-vi-dad" (A4 - D5 - C5 - A4 - G4)
+      { b: 4.0, n: 'A4', d: 0.45 },
+      { b: 4.5, n: 'D5', d: 0.45 },
+      { b: 5.0, n: 'C5', d: 0.45 },
+      { b: 5.5, n: 'A4', d: 0.45 },
+      { b: 6.0, n: 'G4', d: 1.6 },
+
+      // 3) "Fe-liz Na-vi-dad" (G4 - C5 - B4 - C5 - A4)
+      { b: 8.0, n: 'G4', d: 0.45 },
+      { b: 8.5, n: 'C5', d: 0.45 },
+      { b: 9.0, n: 'B4', d: 0.45 },
+      { b: 9.5, n: 'C5', d: 0.45 },
+      { b: 10.0, n: 'A4', d: 1.4 },
+
+      // 4) "Prós-pe-ro a-ño y fe-li-ci-dad" (F4-A4-A4-G4-G4-A4-G4-F4-E4)
+      { b: 11.75, n: 'F4', d: 0.35 },
+      { b: 12.15, n: 'A4', d: 0.35 },
+      { b: 12.5, n: 'A4', d: 0.4 },
+      { b: 13.0, n: 'G4', d: 0.35 },
+      { b: 13.4, n: 'G4', d: 0.35 },
+      { b: 13.8, n: 'A4', d: 0.35 },
+      { b: 14.2, n: 'G4', d: 0.35 },
+      { b: 14.6, n: 'F4', d: 0.35 },
+      { b: 15.0, n: 'E4', d: 0.85 },
+
+      // 5) "I wan-na wish you a Mer-ry Christ-mas" (E5-E5-E5-E5-D5-C5-C5-A4-A4)
+      { b: 16.0, n: 'E5', d: 0.35 },
+      { b: 16.4, n: 'E5', d: 0.35 },
+      { b: 16.8, n: 'E5', d: 0.35 },
+      { b: 17.2, n: 'E5', d: 0.35 },
+      { b: 17.6, n: 'D5', d: 0.35 },
+      { b: 18.0, n: 'C5', d: 0.35 },
+      { b: 18.4, n: 'C5', d: 0.35 },
+      { b: 18.8, n: 'A4', d: 0.35 },
+      { b: 19.2, n: 'A4', d: 0.6 },
+
+      // 6) "I wan-na wish you a Mer-ry Christ-mas" (D5-D5-D5-D5-C5-A4-G4-F#4-G4)
+      { b: 20.0, n: 'D5', d: 0.35 },
+      { b: 20.4, n: 'D5', d: 0.35 },
+      { b: 20.8, n: 'D5', d: 0.35 },
+      { b: 21.2, n: 'D5', d: 0.35 },
+      { b: 21.6, n: 'C5', d: 0.35 },
+      { b: 22.0, n: 'A4', d: 0.35 },
+      { b: 22.4, n: 'G4', d: 0.35 },
+      { b: 22.8, n: 'F#4', d: 0.35 },
+      { b: 23.2, n: 'G4', d: 0.6 },
+
+      // 7) "I wan-na wish you a Mer-ry Christ-mas" (E5-E5-E5-E5-D5-C5-C5-A4-A4)
+      { b: 24.0, n: 'E5', d: 0.35 },
+      { b: 24.4, n: 'E5', d: 0.35 },
+      { b: 24.8, n: 'E5', d: 0.35 },
+      { b: 25.2, n: 'E5', d: 0.35 },
+      { b: 25.6, n: 'D5', d: 0.35 },
+      { b: 26.0, n: 'C5', d: 0.35 },
+      { b: 26.4, n: 'C5', d: 0.35 },
+      { b: 26.8, n: 'A4', d: 0.35 },
+      { b: 27.2, n: 'A4', d: 0.6 },
+
+      // 8) "From the bot-tom of my heart" (D5-C5-B4-C5-D5-E5-D5-C5)
+      { b: 28.0, n: 'D5', d: 0.35 },
+      { b: 28.4, n: 'C5', d: 0.35 },
+      { b: 28.8, n: 'B4', d: 0.4 },
+      { b: 29.3, n: 'C5', d: 0.35 },
+      { b: 29.7, n: 'D5', d: 0.4 },
+      { b: 30.2, n: 'E5', d: 0.4 },
+      { b: 30.7, n: 'D5', d: 0.35 },
+      { b: 31.1, n: 'C5', d: 0.85 },
+    ];
+
+    const loopDurationSec = 32 * beat;
+
+    const scheduleLoop = () => {
+      if (!this.felizPlaying || !this.ctx || this.felizMasterGain !== master) return;
+      const start = this.ctx.currentTime + 0.06;
+
+      for (const c of chords) {
+        playChord(c.notes, start + c.b * beat, c.d);
+      }
+      for (const m of melody) {
+        const f = N[m.n];
+        if (f) playRhodes(f, start + m.b * beat, m.d * beat, 0.24);
+      }
+
+      this.felizTimer = setTimeout(scheduleLoop, Math.round(loopDurationSec * 1000) - 60);
+    };
+
+    scheduleLoop();
   }
 }
 

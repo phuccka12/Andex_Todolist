@@ -64,7 +64,7 @@ type AdminTab = 'overview' | 'users' | 'vocab' | 'materials' | 'learning' | 'rem
 
 const NAV_ITEMS: Array<{ id: AdminTab; label: string; desc: string; icon: any }> = [
   { id: 'overview', label: 'Thống Kê Tổng Quan', desc: 'Biểu đồ & KPI toàn sàn', icon: BarChart3 },
-  { id: 'vocab', label: 'Upload Từ Vựng', desc: 'Excel, CSV, AI & Bộ Đề', icon: BookOpen },
+  { id: 'vocab', label: 'Upload Từ Vựng', desc: 'Excel, CSV, AI & Bộ Đề', icon: Languages },
   { id: 'materials', label: 'Upload Tài Liệu', desc: 'PDF, Word, Audio, Link', icon: FileUp },
   { id: 'users', label: 'Học Viên', desc: 'Tài khoản & Phân quyền', icon: Users },
   { id: 'learning', label: 'Chất Lượng Writing', desc: 'Lỗi sai & Bài IELTS', icon: PenTool },

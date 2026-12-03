@@ -21,6 +21,7 @@ import { VocabView } from '@/components/VocabView';
 import { TensesView } from '@/components/TensesView';
 import { WritingView } from '@/components/WritingView';
 import { MaterialsLibraryView } from '@/components/MaterialsLibraryView';
+import { ChineseExerciseView } from '@/components/ChineseExerciseView';
 import {
   ChristmasSnowfall,
   ChristmasFairyLights,
@@ -551,6 +552,11 @@ export default function WorkspaceApp() {
           title: 'IELTS Writing AI Examiner',
           subtitle: 'Chấm điểm chuẩn 4 tiêu chí, Soi X-Quang lỗi, Rewrite Lab & kết nối kho Từ Vựng cá nhân',
         };
+      case 'chinese':
+        return {
+          title: 'Bài Tập Ngữ Pháp Tiếng Trung',
+          subtitle: 'Làm bài trực tiếp trên Workspace: Nối chức năng, Tách khối câu, Sửa câu Đ/S, Điền hình dung từ & Tìm trạng ngữ',
+        };
       case 'materials':
         return {
           title: 'Kho Tài Liệu Học Tập',
@@ -782,23 +788,23 @@ export default function WorkspaceApp() {
             />
           )}
 
-          {/* Guest Mode Notice Banner (Isolated local storage, encourages Cloud Sync login) */}
+          {/* Guest Mode Notice Banner (Subtle, non-intrusive) */}
           {!isLoading && !authUser && activeTab !== 'journal' && (
             <div
-              className={`px-3.5 py-2 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 ${
                 settings.theme === 'midnight'
-                  ? 'bg-indigo-500/10 border-indigo-400/25 text-indigo-200'
-                  : 'bg-[#FEF9C3] border-[#0F172A] shadow-[3px_3px_0px_#0F172A] text-[#0F172A]'
+                  ? 'bg-white/5 border-white/10 text-slate-300'
+                  : 'bg-amber-50/70 border-amber-200/80 text-amber-900'
               }`}
             >
-              <span className="font-bold">
-                Bạn đang ở <strong>Chế độ Khách</strong> (dữ liệu chỉ lưu trên trình duyệt này). Đăng nhập để đồng bộ Cloud trên mọi thiết bị.
+              <span>
+                Chế độ Khách (lưu trên trình duyệt này). Đăng nhập để đồng bộ Cloud.
               </span>
               <button
                 onClick={() => setIsAuthModalOpen(true)}
-                className="px-3 py-1 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white border-2 border-[#0F172A] shadow-[2px_2px_0px_#0F172A] font-black text-[11px] cursor-pointer shrink-0 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] cursor-pointer shrink-0 transition-colors"
               >
-                Đăng nhập / Đăng ký
+                Đăng nhập
               </button>
             </div>
           )}
@@ -851,6 +857,10 @@ export default function WorkspaceApp() {
             />
           )}
 
+          {activeTab === 'chinese' && (
+            <ChineseExerciseView theme={settings.theme || 'slate'} />
+          )}
+
           {activeTab === 'materials' && (
             <MaterialsLibraryView
               theme={settings.theme || 'slate'}
@@ -860,20 +870,21 @@ export default function WorkspaceApp() {
 
           {activeTab === 'tracker' && (
             <div className="flex-1 min-h-0 flex flex-col space-y-2.5">
-              {/* Compact Architectural KPI Strip */}
-              <BentoTrackerCards
-                tasks={tasks}
-                theme={settings.theme || 'slate'}
-                christmasMode={settings.christmasMode !== false}
-              />
+              {/* Compact KPI Strip + Minimal Layout Switcher on 1 Row */}
+              <div className="flex items-center justify-between gap-2.5 flex-wrap shrink-0">
+                <div className="flex-1 min-w-[260px]">
+                  <BentoTrackerCards
+                    tasks={tasks}
+                    theme={settings.theme || 'slate'}
+                    christmasMode={settings.christmasMode !== false}
+                  />
+                </div>
 
-              {/* Workspace Focus Switcher: Timetable dominates by default */}
-              <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
                 <div
-                  className={`inline-flex items-center p-0.5 rounded-xl border text-xs font-bold ${
+                  className={`inline-flex items-center p-0.5 rounded-xl border text-xs font-medium shrink-0 ${
                     settings.theme === 'midnight'
                       ? 'bg-[#12151E] border-white/[0.08] text-slate-400'
-                      : 'bg-white border-[#0F172A]/20 text-[#0F172A] shadow-2xs'
+                      : 'bg-slate-100/80 border-slate-200/80 text-slate-600'
                   }`}
                 >
                   <button
@@ -881,48 +892,48 @@ export default function WorkspaceApp() {
                       soundEngine.playSoftClick();
                       setTrackerLayout('schedule');
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       trackerLayout === 'schedule'
                         ? settings.theme === 'midnight'
-                          ? 'bg-[#181C28] text-white shadow-xs'
-                          : 'bg-[#E11D48] text-white font-extrabold'
-                        : 'hover:bg-[#FFF1F2]'
+                          ? 'bg-white/15 text-white font-semibold'
+                          : 'bg-white text-slate-900 font-semibold shadow-2xs'
+                        : 'hover:text-slate-900'
                     }`}
                   >
-                    <Calendar className={`w-3.5 h-3.5 ${trackerLayout === 'schedule' ? 'text-white' : 'text-[#E11D48]'}`} />
-                    <span>Thời Khóa Biểu</span>
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Lịch</span>
                   </button>
                   <button
                     onClick={() => {
                       soundEngine.playSoftClick();
                       setTrackerLayout('kanban');
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       trackerLayout === 'kanban'
                         ? settings.theme === 'midnight'
-                          ? 'bg-[#181C28] text-white shadow-xs'
-                          : 'bg-[#E11D48] text-white font-extrabold'
-                        : 'hover:bg-[#FFF1F2]'
+                          ? 'bg-white/15 text-white font-semibold'
+                          : 'bg-white text-slate-900 font-semibold shadow-2xs'
+                        : 'hover:text-slate-900'
                     }`}
                   >
-                    <Kanban className={`w-3.5 h-3.5 ${trackerLayout === 'kanban' ? 'text-white' : 'text-emerald-600'}`} />
-                    <span>Bảng Kanban ({tasks.length})</span>
+                    <Kanban className="w-3.5 h-3.5" />
+                    <span>Kanban</span>
                   </button>
                   <button
                     onClick={() => {
                       soundEngine.playSoftClick();
                       setTrackerLayout('split');
                     }}
-                    className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       trackerLayout === 'split'
                         ? settings.theme === 'midnight'
-                          ? 'bg-[#181C28] text-white shadow-xs'
-                          : 'bg-[#E11D48] text-white font-extrabold'
-                        : 'hover:bg-[#FFF1F2]'
+                          ? 'bg-white/15 text-white font-semibold'
+                          : 'bg-white text-slate-900 font-semibold shadow-2xs'
+                        : 'hover:text-slate-900'
                     }`}
                   >
-                    <LayoutGrid className={`w-3.5 h-3.5 ${trackerLayout === 'split' ? 'text-white' : 'text-amber-600'}`} />
-                    <span>Kết Hợp</span>
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Cả hai</span>
                   </button>
                 </div>
               </div>

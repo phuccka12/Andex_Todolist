@@ -1314,12 +1314,14 @@ export const ChristmasWorkshopModal: React.FC<ChristmasWorkshopModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          soundEngine.playJingleBells();
-                          confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
+                          const playing = soundEngine.toggleFelizNavidadChill();
+                          if (playing) {
+                            confetti({ particleCount: 45, spread: 65, origin: { y: 0.65 } });
+                          }
                         }}
-                        className="px-3 py-2 rounded-xl bg-[#FEF9C3] hover:bg-[#FDE047] border-2 border-[#0F172A] text-xs font-black inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-2 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#D97706]/40 text-[#78350F] text-xs font-black inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <span>Nghe Jingle Bells ♪</span>
+                        <span>Bật/Tắt Feliz Navidad Chill ♪</span>
                       </button>
                     </div>
                   </div>
